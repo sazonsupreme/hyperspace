@@ -1,0 +1,13 @@
+{
+  "name": "@hyperspace/seed",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The SYNTHETIC seed data: one deterministic dataset for the repository, the mocks, the tests and the demo.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@hyperspace/schema": "workspace:*"
+  }
+}

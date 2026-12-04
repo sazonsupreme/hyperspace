@@ -1,0 +1,17 @@
+{
+  "name": "@hyperspace/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests of the running stack (Playwright). They drive the app the way a person does and never reach into the database.",
+  "scripts": {
+    "test": "playwright test",
+    "test:update": "playwright test --update-snapshots",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "1.64.0",
+    "@types/node": "^24.19.2"
+  }
+}

@@ -1,0 +1,59 @@
+/**
+ * The navigation registry: the shell's manifest.
+ *
+ * Every screen is one entry here and one folder of routes. The shell reads
+ * this list and nothing else, so adding a screen changes no shell file.
+ *
+ * A screen that is not built yet still has its entry: its route says so, and
+ * every role's permissions for it are already testable.
+ */
+import type { NavGroup } from '@hyperspace/repository/permissions'
+import { ClipboardCheckIcon, HouseIcon, LayoutListIcon, SettingsIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
+
+/** The app's base path. `/admin` and `/api` stay Payload's. */
+export const APP_BASE = '/app'
+
+export interface Screen {
+  id: string
+  label: string
+  group: NavGroup
+  /** The route under the app's base path. Empty for Home. */
+  path: string
+  icon: LucideIcon
+  /** False until the screen exists. Until then the route says it is on its way. */
+  built: boolean
+  /** False for a screen that has routes and a level but no place in the sidebar. */
+  inNav?: boolean
+}
+
+export const GROUP_LABELS: Record<NavGroup, string | null> = {
+  home: null,
+  workspace: 'Workspace',
+  review: 'Review',
+  settings: 'Settings',
+}
+
+export const GROUP_ORDER: NavGroup[] = ['home', 'workspace', 'review', 'settings']
+
+/** The starter's example screens. Replace everything but Home with the prototype's own. */
+export const SCREENS: Screen[] = [
+  { id: 'home', label: 'Home', group: 'home', path: '', icon: HouseIcon, built: true },
+  { id: 'items', label: 'Items', group: 'workspace', path: 'items', icon: LayoutListIcon, built: false },
+  { id: 'review-queue', label: 'Review queue', group: 'review', path: 'review', icon: ClipboardCheckIcon, built: false },
+  { id: 'preferences', label: 'Preferences', group: 'settings', path: 'settings', icon: SettingsIcon, built: false },
+]
+
+/** Links that leave the app. The back office is for admins only. */
+export interface OutLink {
+  id: string
+  label: string
+  href: string
+  icon: LucideIcon
+  adminsOnly: boolean
+  /** False until the destination exists. */
+  built: boolean
+}
+
+export const OUT_LINKS: OutLink[] = [{ id: 'back-office', label: 'Back office', href: '/admin', icon: WrenchIcon, adminsOnly: true, built: true }]
+
+export const hrefFor = (screen: Pick<Screen, 'path'>): string => (screen.path ? `${APP_BASE}/${screen.path}` : APP_BASE)

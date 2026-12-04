@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hyperspace.invalid/schemas/common/defs.schema.json",
+  "x-stability": "stable",
+  "description": "Value types shared by every contract.",
+  "$defs": {
+    "role": {
+      "description": "What a signed-in user may do. The permission table reads it.",
+      "enum": [
+        "admin",
+        "editor",
+        "reviewer",
+        "viewer"
+      ]
+    },
+    "syntheticName": {
+      "description": "A display name. Every record in a prototype is synthetic and says so.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "SYNTHETIC"
+    },
+    "userId": {
+      "description": "A stable handle for a user, recorded on every change they make.",
+      "type": "string",
+      "pattern": "^user-[a-z0-9-]+$",
+      "maxLength": 64
+    }
+  }
+}

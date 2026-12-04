@@ -1,0 +1,26 @@
+{
+  "name": "@hyperspace/repository",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The content repository: the Payload config, the collections, who may do what, and the seed loader. No screen lives here.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./permissions": "./src/permissions.ts"
+  },
+  "scripts": {
+    "migrate": "tsx src/cli.ts migrate",
+    "seed": "tsx src/cli.ts seed"
+  },
+  "dependencies": {
+    "@hyperspace/logger": "workspace:*",
+    "@hyperspace/schema": "workspace:*",
+    "@hyperspace/seed": "workspace:*",
+    "@payloadcms/db-postgres": "3.90.2",
+    "payload": "3.90.2",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  }
+}

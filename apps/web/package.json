@@ -1,0 +1,39 @@
+{
+  "name": "@hyperspace/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The app: shadcn screens in the same Next.js app as Payload. Payload's stock admin at /admin is the back office.",
+  "scripts": {
+    "dev": "next dev --port 3000",
+    "build": "next build",
+    "start": "next start --hostname 127.0.0.1",
+    "payload": "payload",
+    "generate:importmap": "payload generate:importmap",
+    "generate:types": "payload generate:types",
+    "typecheck": "next typegen && tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hyperspace/logger": "workspace:*",
+    "@hyperspace/repository": "workspace:*",
+    "@hyperspace/schema": "workspace:*",
+    "@hyperspace/seed": "workspace:*",
+    "@hyperspace/ui": "workspace:*",
+    "@payloadcms/db-postgres": "3.90.2",
+    "@payloadcms/next": "3.90.2",
+    "graphql": "^16.14.2",
+    "lucide-react": "^1.55.0",
+    "next": "16.3.8",
+    "next-themes": "^0.4.6",
+    "payload": "3.90.2",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "tailwindcss": "^4.3.3"
+  }
+}

@@ -1,0 +1,21 @@
+packages:
+  - "packages/*"
+  - "services/*"
+  - "apps/*"
+  - "tests/*"
+
+# pnpm 10 skips dependency install scripts unless they're listed here.
+onlyBuiltDependencies:
+  - esbuild
+  # The Postgres binaries for this machine. Their install script restores the
+  # symbolic links between the libraries they ship.
+  - "@embedded-postgres/darwin-arm64"
+  - "@embedded-postgres/darwin-x64"
+  - "@embedded-postgres/linux-arm64"
+  - "@embedded-postgres/linux-x64"
+
+# Next.js and Payload list `sharp` as optional, for image resizing. Nothing here
+# resizes an image, and sharp's bundled libvips is LGPL-3.0-or-later, which is
+# not on the licence list (scripts/licences.ts). So it stays out.
+ignoredOptionalDependencies:
+  - sharp

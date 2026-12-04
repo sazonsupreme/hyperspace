@@ -1,0 +1,4 @@
+{
+  "contractVersion": "1.0.0",
+  "note": "Bump the major version when a stable schema changes in a breaking way, then run `pnpm --filter @hyperspace/schema baseline:accept`. The compatibility test fails otherwise."
+}

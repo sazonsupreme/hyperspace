@@ -1,0 +1,13 @@
+{
+  "name": "@hyperspace/logger",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Structured logs for every service: one shape, a correlation ID on every line, and customer references redacted before anything is written.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "pino": "^10.4.0"
+  }
+}

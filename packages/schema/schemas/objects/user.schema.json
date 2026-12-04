@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hyperspace.invalid/schemas/objects/user.schema.json",
+  "x-stability": "stable",
+  "title": "SeedUser",
+  "description": "A seeded SYNTHETIC user, as the seed states it and the repository loads it.",
+  "type": "object",
+  "properties": {
+    "userId": {
+      "$ref": "../common/defs.schema.json#/$defs/userId"
+    },
+    "name": {
+      "$ref": "../common/defs.schema.json#/$defs/syntheticName"
+    },
+    "email": {
+      "type": "string",
+      "format": "email",
+      "pattern": "@example\\.test$"
+    },
+    "role": {
+      "$ref": "../common/defs.schema.json#/$defs/role"
+    }
+  },
+  "required": [
+    "userId",
+    "name",
+    "email",
+    "role"
+  ],
+  "unevaluatedProperties": false
+}

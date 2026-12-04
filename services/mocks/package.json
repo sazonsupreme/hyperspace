@@ -1,0 +1,19 @@
+{
+  "name": "@hyperspace/mocks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stand-ins for partner systems: one Fastify service, a plugin per mock, each with failure modes, and a control endpoint that sets them.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "start": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "@hyperspace/logger": "workspace:*",
+    "@hyperspace/schema": "workspace:*",
+    "@hyperspace/seed": "workspace:*",
+    "fastify": "^5.6.1"
+  }
+}
