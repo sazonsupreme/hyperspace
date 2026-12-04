@@ -15,7 +15,7 @@ export function SignInForm() {
   return (
     <Card>
       <CardHeader className="text-center">
-        <CardTitle className="text-xl">Sign in to {PRODUCT_NAME}</CardTitle>
+        <CardTitle className="text-xl font-bold">Sign in to {PRODUCT_NAME}</CardTitle>
         <CardDescription>Sign in as one of the prototype&apos;s demo users.</CardDescription>
       </CardHeader>
       <CardContent>

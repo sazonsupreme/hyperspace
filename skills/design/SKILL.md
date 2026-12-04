@@ -263,7 +263,7 @@ Layout rules the shell already follows:
 - Pages and layouts are server components. They fetch through `@/data` and pass plain data down.
 - Add `'use client'` only to a component that needs state, effects or browser events.
 - Screens, modules and components never import Payload or the repository. A test enforces this.
-- Modules also never import `@/data`: they get data as props. Only pages and the shell's own components (the sidebar, the account menu) call it.
+- Modules also never import `@/data` or a server action: they get data as props. A test enforces this too. Only pages and the shell's own components call the data layer, which is why the sidebar, the account menu and the sign-in form live in `apps/web/src/components/` and not in `modules/`.
 
 ## The look
 

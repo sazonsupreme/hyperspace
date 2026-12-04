@@ -121,7 +121,7 @@ The sidebar, the breadcrumb and the permission-denied page pick it up from there
 Checked on Linux (x64) from a fresh clone, without Docker:
 
 - install, `pnpm stack up`, seed and the health check (`pnpm smoke`, 8 of 8)
-- `pnpm verify`: generated code, types, licences and all 87 tests, including the ones that use Postgres
+- `pnpm verify`: generated code, types, licences and all 88 tests, including the ones that use Postgres
 - the browser tests (`pnpm e2e`, 48 of 48), with the accessibility check in light and dark
 - stop and start with the data kept, and a full `pnpm stack reset`
 

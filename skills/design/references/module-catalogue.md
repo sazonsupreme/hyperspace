@@ -55,7 +55,7 @@ The planned set of modules and the pages they build: 154 modules in 14 categorie
 | `callout` | `modules/callout.tsx` |
 | `suggested-prompts` | `modules/suggested-prompts.tsx` |
 
-Some of these predate the `modules/` folder and live in `apps/web/src/components/`. Leave them there unless a change needs them moved.
+The sidebar, the account menu, the sign-in form and the permission-denied screen live in `apps/web/src/components/`, not `modules/`. They belong to the shell and call the data layer, which a module may not, so they stay there.
 
 ## Modules
 

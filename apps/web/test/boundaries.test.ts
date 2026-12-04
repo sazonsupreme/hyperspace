@@ -5,6 +5,8 @@
  *      Screens, components and modules go through it, so access control is never skipped.
  *   2. Every page under the shell starts with the gate.
  *   3. Screens import UI from the shared package, never the primitives under it.
+ *   4. A module is given its data. It never fetches, so it never imports the data
+ *      functions or a server action.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -45,6 +47,19 @@ describe('every page under the shell passes the gate', () => {
     const pages = files.filter((f) => f.path.startsWith('app/(app)/app/(shell)/') && f.path.endsWith('page.tsx'))
     expect(pages.length).toBeGreaterThan(0)
     for (const page of pages) expect(page.text, page.path).toMatch(/screenAccess(ForPath)?\(/)
+  })
+})
+
+describe('a module is given its data', () => {
+  it('and never imports the data functions, a server action or a page', () => {
+    const modules = files.filter((f) => f.path.startsWith('modules/'))
+    expect(modules.length).toBeGreaterThan(0)
+    const offenders = modules.flatMap((f) =>
+      imports(f.text)
+        .filter((i) => i === '@/data' || i.startsWith('@/data/') || i.startsWith('@/app/') || i === 'server-only')
+        .map((i) => `${f.path} imports ${i}`),
+    )
+    expect(offenders).toEqual([])
   })
 })
 
