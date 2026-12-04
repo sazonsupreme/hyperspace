@@ -113,7 +113,7 @@ The sidebar, the breadcrumb and the permission-denied page pick it up from there
 
 - **Synthetic data only.** Every record says SYNTHETIC in its name. No real customer, company, product or policy data, and no real credentials or endpoints.
 - **No company branding or design-system assets.** The starter's own theme, invented names.
-- **Permissive licences only:** Apache-2.0, MIT, BSD, ISC, MPL-2.0, PostgreSQL. `pnpm licences` checks. A few others are waiting for a ruling, among them the open font licence of the two bundled typefaces: see `docs/open-questions.md`.
+- **Permissive licences only:** Apache-2.0, MIT, BSD, ISC, MPL-2.0, PostgreSQL, and the SIL Open Font License for the two bundled typefaces. `pnpm licences` checks. A few others are waiting for a ruling: see `docs/open-questions.md`.
 - **Local by default.** Everything binds to 127.0.0.1. The app refuses to serve another origin while it is still on the local-only defaults.
 
 ## Status of this version

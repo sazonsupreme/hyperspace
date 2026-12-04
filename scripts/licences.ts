@@ -1,7 +1,7 @@
 /**
  * Checks every installed dependency's licence against the licence filter:
  *
- *   allowed   Apache-2.0, MIT, BSD, ISC, MPL-2.0, PostgreSQL
+ *   allowed   Apache-2.0, MIT, BSD, ISC, MPL-2.0, PostgreSQL, and OFL-1.1 for fonts
  *   refused   everything else, until the project's owner rules on it
  *
  *   pnpm licences
@@ -13,7 +13,8 @@
 import { execFileSync } from 'node:child_process'
 
 /** The filter, as SPDX identifiers. */
-const ALLOWED = new Set(['Apache-2.0', 'MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'MPL-2.0', 'PostgreSQL'])
+// OFL-1.1, the SIL Open Font License, was ruled acceptable for the bundled typefaces: docs/open-questions.md, row 2.
+const ALLOWED = new Set(['Apache-2.0', 'MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'ISC', '0BSD', 'MPL-2.0', 'PostgreSQL', 'OFL-1.1'])
 
 /**
  * Found in the tree, not on the list, and waiting for a ruling. None is copyleft.
@@ -28,7 +29,6 @@ const WAITING: Record<string, string> = {
   'CC-BY-4.0': 'caniuse-lite: browser support data the web framework reads at build time. Data, not code.',
   'CC0-1.0': 'Public-domain dedications on small utilities.',
   Unlicense: 'Public-domain dedications on small utilities.',
-  'OFL-1.1': 'The two typefaces the theme uses (Inter and JetBrains Mono, from Fontsource). The SIL Open Font License: free to use, bundle and ship; fonts only, not code.',
 }
 
 interface Listed {
