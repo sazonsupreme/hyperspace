@@ -7,10 +7,23 @@ description: Build and change the visual side of a Hyperspace prototype with sha
 
 Every screen is built from one shared component package, on the stock shadcn/ui system. The goal is screens that look finished on day one without anyone making design decisions from scratch.
 
+## Three levels: components, modules, pages
+
+Build from the largest piece that fits, and only drop a level when nothing there does.
+
+| Level | What it is | Where | How much to change |
+| --- | --- | --- | --- |
+| **Page** | A whole screen: modules arranged for one job | `apps/web/src/app/(app)/app/(shell)/<path>/page.tsx` | The arrangement is the template. Keep it, change what goes in |
+| **Module** | A cluster of components that does one thing, such as a table toolbar | `apps/web/src/modules/` | Reuse as it is. Change one only when every screen should change |
+| **Component** | One shadcn/ui part, such as a button | `packages/ui/src/components/` | Never edited by hand. Vary it through its props and the theme |
+
+Asked for a screen, look for a page like it first, then for the modules it needs, and write new markup from components only for what is left. Asked to restyle one element, go to the lowest level that owns it: a colour is the theme, a button's shape is a component prop, the order of a toolbar is its module.
+
 ## What you have
 
 | Piece | Where | Notes |
 | --- | --- | --- |
+| Modules | `apps/web/src/modules/` | Our own clusters of components. The list is below |
 | Components | `packages/ui/src/components/` | shadcn/ui, style `base-nova`, on Base UI primitives |
 | Theme | `packages/ui/src/styles/globals.css` | Tailwind CSS 4, design tokens as CSS variables, light and dark |
 | Icons | `lucide-react` | Import as `SomethingIcon`, always with `aria-hidden="true"` |
@@ -26,6 +39,35 @@ import { Button } from '@hyperspace/ui/components/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@hyperspace/ui/components/card'
 import { cn } from '@hyperspace/ui/lib/utils'
 ```
+
+## Modules you can use today
+
+Import each from `@/modules/<file>`. Every one takes plain data as props and fetches nothing itself.
+
+| Module | File | What it gives you |
+| --- | --- | --- |
+| Page header | `page-header` | `PageHeader`: title, one-line description, and a slot for the page's main actions |
+| Table toolbar | `table-toolbar` | `TableToolbar`: a search box, a row of quick filters and a count of what matched |
+| Data table | `data-table` | `DataTable`: rows and columns from a list of column definitions, each saying how to draw its cell |
+| Sortable header | `sortable-header` | `SortableHeader`: a column heading that sorts. `DataTable` uses it for any column with a `sortHref` |
+| Status badge | `status-badge` | `StatusBadge`: one look per tone (`positive`, `neutral`, `info`, `negative`), so a status looks the same everywhere |
+| Pagination bar | `pagination-bar` | `PaginationBar`: "Showing 1 to 5 of 6", the page number, and previous and next |
+| Table states | `table-states` | `TableEmpty` (nothing exists yet), `NoResults` (nothing matched), `TableError` (could not be fetched), `TableSkeleton` (loading) |
+
+The helpers in `apps/web/src/list-query.ts` go with them: `first`, `matches`, `compareBy`, `paginate` and `hrefWith`. They keep a list's search, filter, sort and page in the address, so a view can be linked to and reloaded.
+
+**The page to copy for any list:** `apps/web/src/app/(app)/app/(shell)/items/page.tsx`. It reads the address, fetches through `@/data`, and hands the result to the modules above. A new list screen is that file with its own columns, statuses and data function.
+
+## Add a module
+
+Make one when the same cluster of components is about to be written a second time, or when a screen needs a piece that other screens will need too.
+
+1. One file in `apps/web/src/modules/`, named for what it does (`stat-card.tsx`), exporting a component with the same name in capitals (`StatCard`).
+2. Props in, markup out. A module never fetches, never imports Payload or `@/data`, and holds no knowledge of one kind of record: the screen passes labels, values and addresses.
+3. Navigation is by address: take an `href`, or a function that builds one, and render a link. That keeps the state in the address and the module free of browser code. Add `'use client'` only for something that truly needs it, such as an open menu.
+4. Build it from components in `packages/ui`. If it needs one that is not there, add the component first.
+5. Give its outer element `data-module="<file name>"`, so a test or a person can find it.
+6. Use it in a real screen, and cover that screen with a browser test that calls `expectAccessible(page)` in each of the module's states.
 
 ## Add a screen
 
@@ -88,13 +130,14 @@ When unsure, read the component's file in `packages/ui/src/components/` and an e
 
 | Need | Use | Example in the repo |
 | --- | --- | --- |
-| Page title | `<h1 className="text-lg font-semibold">` | `(shell)/page.tsx` |
+| Page title and actions | The `PageHeader` module | `(shell)/items/page.tsx` |
+| A list of records | The list modules: `TableToolbar`, `DataTable`, `PaginationBar`, and the table states | `(shell)/items/page.tsx` |
+| A status | The `StatusBadge` module, with a tone | `(shell)/items/page.tsx` |
 | A block of content | `Card` with `CardHeader`, `CardTitle`, `CardDescription`, `CardContent` | `(shell)/page.tsx` |
 | Nothing to show yet | `Empty` with `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription` | `(shell)/[...screen]/page.tsx` |
 | A form | `FieldGroup`, `Field`, `FieldLabel`, `Input`, with a server action and `useActionState` | `components/sign-in-form.tsx` |
 | An error on a form | `Alert variant="destructive" role="alert"` | `components/sign-in-form.tsx` |
 | A menu | `DropdownMenu` and its parts | `components/account-menu.tsx` |
-| A list of records | `Table` and its parts | add as needed |
 | A side panel or dialog | `Sheet` or `Dialog` | add as needed |
 
 Layout rules the shell already follows:
