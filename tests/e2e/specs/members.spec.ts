@@ -120,6 +120,7 @@ test.describe('a member profile', () => {
     await expect(page.locator('[data-module="stat-card"]')).toHaveCount(4)
     await expect(page.locator('[data-module="ranked-list"] [data-rank]')).toHaveCount(5)
     await expect(page.locator('[data-module="description-list"]')).toContainText('Main channel')
+    await expect(page.locator('[data-module="tag-list"]')).toBeVisible()
     await expectAccessible(page)
     await page.emulateMedia({ colorScheme: 'dark' })
     await expectAccessible(page)

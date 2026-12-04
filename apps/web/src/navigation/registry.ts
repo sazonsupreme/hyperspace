@@ -8,7 +8,7 @@
  * every role's permissions for it are already testable.
  */
 import type { NavGroup } from '@hyperspace/repository/permissions'
-import { ActivityIcon, ChartColumnIcon, DatabaseIcon, HouseIcon, LayoutListIcon, SettingsIcon, UsersIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
+import { ActivityIcon, BlocksIcon, ChartColumnIcon, DatabaseIcon, HouseIcon, LayoutListIcon, SettingsIcon, UsersIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
 
 /** The app's base path. `/admin` and `/api` stay Payload's. */
 export const APP_BASE = '/app'
@@ -44,6 +44,8 @@ export const SCREENS: Screen[] = [
   { id: 'explore', label: 'Data visualization', group: 'insights', path: 'explore', icon: DatabaseIcon, built: true },
   // The plain list example. It keeps its address and its permissions, and has no place in the sidebar.
   { id: 'items', label: 'Items', group: 'workspace', path: 'items', icon: LayoutListIcon, built: true, inNav: false },
+  // Working examples of components for whoever builds the next screen. No place in the sidebar.
+  { id: 'examples', label: 'Component examples', group: 'workspace', path: 'examples', icon: BlocksIcon, built: true, inNav: false },
   { id: 'preferences', label: 'Preferences', group: 'settings', path: 'settings', icon: SettingsIcon, built: false },
 ]
 

@@ -1,4 +1,3 @@
-import { Badge } from '@hyperspace/ui/components/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@hyperspace/ui/components/card'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -15,6 +14,7 @@ import { RankedList } from '@/modules/ranked-list'
 import { RecordHeader } from '@/modules/record-header'
 import { StatRow } from '@/modules/stat-row'
 import { StatusBadge } from '@/modules/status-badge'
+import { TagList } from '@/modules/tag-list'
 import { TableError } from '@/modules/table-states'
 import { hrefFor, SCREENS } from '@/navigation/registry'
 
@@ -115,11 +115,7 @@ export default async function MemberPage({ params, searchParams }: Props) {
               <CardDescription>Topics this member comes back to.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-2">
-              {member.interests.map((interest) => (
-                <Badge key={interest} variant="secondary">
-                  {INTEREST[interest]}
-                </Badge>
-              ))}
+              <TagList label="Interests" tags={member.interests.map((interest) => ({ label: INTEREST[interest] }))} />
             </CardContent>
           </Card>
         ) : null}

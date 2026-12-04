@@ -96,6 +96,34 @@ export function Callout({ title, children }: { title: string; children: ReactNod
 export function CardGrid<T>({ label, items, itemKey, render }: { /** Read by screen readers: what the grid lists. */ label: string; items: T[]; itemKey: (item: T) => string; render: (item: T) => ReactNode })
 ```
 
+## `confirm-dialog`
+
+- **Import:** `import { ConfirmDialog } from '@/modules/confirm-dialog'`
+- **Runs in:** the browser (`'use client'`). Pass it only plain data: text, numbers, true or false, lists and objects of those, and JSX. Never pass it a function.
+- **See it used in:** `apps/web/src/app/(app)/app/(shell)/examples/page.tsx`
+
+```tsx
+/**
+ * Module: asks before doing something that cannot be undone. A button opens
+ * the question; "confirm" runs the action the page gave it, closes the
+ * question, and says it is done.
+ *
+ * `action` is a server action: a function the page marks with 'use server'.
+ * It is the one kind of function a page can hand to a module that runs in the
+ * browser. The action itself must check that the person may do the thing.
+ */
+export function ConfirmDialog({
+  trigger,
+  title,
+  description,
+  confirm,
+  cancel = 'Cancel',
+  destructive = false,
+  action,
+  done,
+}:
+```
+
 ## `dashboard-filters`
 
 - **Import:** `import { DashboardFilters } from '@/modules/dashboard-filters'`
@@ -500,4 +528,19 @@ export function TableToolbar({
   views = [],
   summary,
 }:
+```
+
+## `tag-list`
+
+- **Import:** `import { TagList } from '@/modules/tag-list'`
+- **Runs in:** the server. It can be given functions, such as one that draws a cell.
+- **See it used in:** `apps/web/src/app/(app)/app/(shell)/members/[id]/page.tsx`
+
+```tsx
+export interface Tag {
+  label: string
+}
+
+/** Module: small labels on a record, such as its topics. */
+export function TagList({ label, tags }: { /** Read by screen readers: what the labels are. */ label: string; tags: Tag[] })
 ```

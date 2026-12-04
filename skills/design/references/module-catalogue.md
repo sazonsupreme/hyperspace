@@ -7,7 +7,7 @@ The planned set of modules and the pages they build: 154 modules in 14 categorie
 - **ID** is the file name in `apps/web/src/modules/` and the value of `data-module`. Use it as written, so the same module is never built twice under two names.
 - **Built from** lists the components it is composed of. All of them are installed in `packages/ui/src/components/`.
 - **Priority:** P0 is needed by almost any prototype (36 modules), P1 by most, P2 only by some.
-- **Status:** `Done` means a first version exists in the repo (36 today). The description is the full intent, so a `Done` module may not do all of it yet. `Building` is partly there. `Planned` is not started.
+- **Status:** `Done` means a first version exists in the repo (38 today). The description is the full intent, so a `Done` module may not do all of it yet. `Building` is partly there. `Planned` is not started.
 - When you build or extend a module, change its status here in the same commit.
 - These are our own arrangements of open-source components. Names and descriptions are generic on purpose: no company, brand or product names.
 
@@ -31,8 +31,10 @@ The planned set of modules and the pages they build: 154 modules in 14 categorie
 | `card-grid` | `modules/card-grid.tsx` |
 | `description-list` | `modules/description-list.tsx` |
 | `status-badges` | `modules/status-badge.tsx` |
+| `tag-list` | `modules/tag-list.tsx` |
 | `row-selection` | `modules/row-selection.tsx` |
 | `record-header` | `modules/record-header.tsx` |
+| `confirm-dialog` | `modules/confirm-dialog.tsx` |
 | `stat-card` | `modules/stat-card.tsx` |
 | `stat-row` | `modules/stat-row.tsx` |
 | `line-chart-card` | `modules/line-chart-card.tsx` |
@@ -109,7 +111,7 @@ The sidebar, the account menu, the sign-in form and the permission-denied screen
 | `tree-list` | Tree list | Nested records that open and close | collapsible, button | List | P2 | Planned |
 | `comparison-table` | Comparison table | Options side by side, with ticks and values for each row | table, badge | Report | P2 | Planned |
 | `status-badges` | Status badges | One shared set of status labels and colours used everywhere | badge | Every page | P0 | Done |
-| `tag-list` | Tag list | Small labels on a record, with an overflow count | badge, tooltip | List, Record detail | P1 | Planned |
+| `tag-list` | Tag list | Small labels on a record, with an overflow count | badge, tooltip | List, Record detail | P1 | Done |
 | `avatar-stack` | Avatar stack | Overlapping avatars for the people on a record | avatar, tooltip | Record detail, Board | P2 | Planned |
 | `row-selection` | Row selection | Tick boxes on a table's rows and heading, shared with the bulk action bar | checkbox | List | P1 | Done |
 
@@ -134,7 +136,7 @@ The sidebar, the account menu, the sign-in form and the permission-denied screen
 | `form-actions` | Form actions bar | Save and cancel, kept in view, with an unsaved-changes warning | button | Form, Settings | P0 | Planned |
 | `validation-summary` | Validation summary | Errors beside each field and a summary at the top | alert, field | Form, Wizard | P0 | Planned |
 | `form-dialog` | Form dialog | A short create or edit form in a dialog | dialog, field, input, button | List, Record detail | P0 | Planned |
-| `confirm-dialog` | Confirm dialog | Asks before an action that cannot be undone | button, alert-dialog | Every page | P0 | Planned |
+| `confirm-dialog` | Confirm dialog | Asks before an action that cannot be undone | button, alert-dialog | Every page | P0 | Done |
 | `wizard` | Wizard | A long task split into steps, with back, next and a review step | card, button, field, progress | Wizard, Getting started | P1 | Planned |
 | `step-indicator` | Step indicator | Shows the steps, which are done and which is current | badge, separator | Wizard | P1 | Planned |
 | `date-field` | Date field | Pick one date from a calendar | button, field, calendar, popover | Form, Dashboard | P1 | Planned |

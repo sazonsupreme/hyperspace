@@ -46,6 +46,9 @@ Read these first. Each one has caused a real failure when ignored.
 | A new screen | Section 5 |
 | A change to an existing screen | Section 6 |
 | A new reusable piece, or the same cluster of components is about to be written a second time | Section 7 |
+| A dialog, a side panel, tabs or any other component that no screen here uses yet | Section 8, "Use a component for the first time" |
+| One word of direction, such as "bolder", "quieter", "denser" or "polish it" | Section 6, "When the person steers with one word" |
+| A review of a screen, or "is this good?" | Section 12, "Review a screen" |
 | A change to colours, fonts or corner radius everywhere | Section 10 |
 | "What could we build?" or "what does a dashboard need?" | Read `references/module-catalogue.md` and answer from it |
 | Something that needs data that does not exist yet | Stop. Use the `/data` skill first, then come back |
@@ -211,21 +214,120 @@ hrefWith(base, current, { status: undefined })    // back to all statuses
 - A switch that shows or hides a part of the page uses the `InsightToggles` module. The list of what is off is one parameter, such as `hide=signals,details`. The helpers `hiddenFrom` and `toggled` in `apps/web/src/insights.ts` read and change that list. Copy their use from `insights/page.tsx`.
 - Ticked rows in a table are the one exception. They are kept by `SelectionProvider`, not the address.
 
+### When the person steers with one word
+
+People often give direction as one word. Each word has one meaning here. Do what the table says and nothing more, then show the result.
+
+| They say | It means | Do this | Never do this |
+| --- | --- | --- | --- |
+| Bolder | Nothing on the screen leads | Make **one** thing lead. Put the number or fact that matters most first, in a `StatRow`. Give the page one filled button; make the others `variant="outline"` | Add a second accent colour, a gradient, or larger text everywhere |
+| Quieter | Too many things compete | Remove borders and cards from things that do not need a box. Turn supporting text to `text-muted-foreground`. Keep one filled button | Make text smaller than `text-xs`, or lower its contrast |
+| Simpler | There is too much | Take out what the request did not ask for. Move optional parts behind `InsightToggles`, or to a second screen | Shrink things to fit them all in |
+| Denser | Too much scrolling for the amount shown | Use a table, not cards. Offer more rows per page. Use `size="sm"` on buttons and inputs | Reduce the gap between unrelated groups, or go below `text-xs` |
+| Roomier | It feels cramped | Fewer things per row. `gap-6` between groups. Cards two across, not three | Add empty decorative space, or pixel values |
+| Clearer | The words are hard to follow | Rewrite. A label is a short noun. A button says what it does ("Remove member", never "OK" or "Submit"). An error says what happened and what to do next | Add more words to explain a confusing label: replace the label |
+| More colour | It looks flat | Use what the theme has: `StatusBadge` tones, the five chart colours, the accent on the active choice | Add a new colour. That is a theme change: ask first |
+| Sturdier | It breaks with unusual data | Run "Make a screen sturdy" in section 12 | |
+| Polish it | Finish it | Run "Review a screen" in section 12, then fix what it finds, most serious first | Restyle things that were not found wanting |
+
+If the word is not in this table, ask what they want to be different.
+
 ## 7. Add a module
 
-Make one when a screen needs a piece that a second screen will also need.
+Make one when a screen needs a piece that a second screen will also need, or when you are about to write the same cluster of components a second time. A piece only one screen will ever need stays in that screen's page file.
 
-1. **Look it up.** Find it in `references/module-catalogue.md`. Use the catalogue's ID as the file name. If it is not there, add a row for it in the right category first.
-2. **Create one file**, `apps/web/src/modules/<id>.tsx`. It exports a component whose name is the ID in capitals without hyphens: `stat-card.tsx` exports `StatCard`.
-3. **Props in, markup out.** The module knows nothing about one kind of record. The page passes it labels, values and addresses. It never imports from `@/data`, `@/app` or Payload.
-4. **Navigation is a link.** Take an `href` and render `<Link href={href}>`. Do not use `useRouter` unless the control is a real switch or checkbox.
-5. **Server or client?** Leave it a server component unless it needs a click to change something on screen without a new address (an open menu, a switch, a ticked box, a chart). Only then put `'use client'` on the first line. A client module can be given text, numbers, lists, plain objects and JSX. It can **not** be given a function. If the page must say how to draw something, keep the module a server component, or take JSX as a prop.
-6. **Build it from components** (section 8). Give its outermost element `data-module="<id>"`.
-7. **Use it on a real screen**, and add it to that screen's browser test, with `expectAccessible(page)`.
-8. **Update the three lists**, in the same change:
-   - run `node skills/design/scripts/module-props.mjs` (it rewrites `references/module-props.md`);
-   - add a row to the table in section 8 of this file;
-   - set its status to `Done` in `references/module-catalogue.md`.
+### Steps
+
+1. **Look it up.** Open `references/module-catalogue.md` and find the module. Its **ID** is the file name. If it is not there, add a row for it at the end of the right category first, with status `Planned`:
+
+   ```md
+   | `<id>` | <Name> | <what it does, in one line> | <the components it is built from> | <the pages that use it> | P1 | Planned |
+   ```
+
+2. **Decide where it runs.** Answer this one question: when a person clicks it, does something change on screen **without** the address changing?
+
+   | Answer | It is a | First line of the file |
+   | --- | --- | --- |
+   | No. It only shows things, or every click is a link to a new address | Server module | (nothing special) |
+   | Yes. It opens, closes, ticks, switches, or draws a chart | Client module | `'use client'` |
+
+   Choose "server" whenever you can. A filter, a sort, a page number and a view switch are all links, so they are server modules.
+
+3. **Create the file** `apps/web/src/modules/<id>.tsx`. Start from the starter below that matches step 2. The exported name is the ID in capitals with the hyphens removed: `tag-list.tsx` exports `TagList`.
+
+   **A server module.** This starter is a real file in the repo, `apps/web/src/modules/tag-list.tsx`. Yours will have another name and other props; keep the shape.
+
+   ```tsx
+   import { Badge } from '@hyperspace/ui/components/badge'
+
+   export interface Tag {
+     label: string
+   }
+
+   /** Module: small labels on a record, such as its topics. */
+   export function TagList({ label, tags }: { /** Read by screen readers: what the labels are. */ label: string; tags: Tag[] }) {
+     return (
+       <ul aria-label={label} className="flex flex-wrap gap-2" data-module="tag-list">
+         {tags.map((tag) => (
+           <li key={tag.label}>
+             <Badge variant="secondary">{tag.label}</Badge>
+           </li>
+         ))}
+       </ul>
+     )
+   }
+   ```
+
+   **A client module.** Do not start from a blank file. Copy the real one closest to what you need and change it:
+
+   | The module needs | Copy |
+   | --- | --- |
+   | A switch or checkbox that changes the address | `apps/web/src/modules/insight-toggles.tsx` |
+   | To open a question and run something on "confirm" | `apps/web/src/modules/confirm-dialog.tsx` |
+   | A menu | `apps/web/src/modules/row-actions.tsx` |
+   | State shared between two modules | `apps/web/src/modules/row-selection.tsx` |
+   | A chart | `apps/web/src/modules/bar-chart-card.tsx` |
+
+4. **Write the props.** These rules keep a module reusable:
+   - The module never names one kind of record. Write `label`, `title`, `rows`, `items`; never `member` or `invoice`. The page passes the words.
+   - Text a person reads comes in as a prop. Do not write a screen's wording inside a module.
+   - A list of things is a prop of a named, exported shape (`export interface Tag`), so the page can build it.
+   - A link is a prop named `href`. The module renders `<Link href={href}>`. The page builds the address with `hrefWith`.
+   - A slot for anything the page wants to put in is a prop of type `ReactNode` (often `children` or `actions`).
+   - Put a short comment (`/** ... */`) on any prop whose purpose is not obvious from its name. The props reference is built from these comments.
+   - Mark a prop that can be left out with `?`, and give it a default.
+
+5. **What may cross into a client module.** A page runs on the server. It can hand a client module text, numbers, true or false, lists and plain objects of those, and JSX. It can **not** hand it an ordinary function. The one exception is a **server action**: a function the page marks with `'use server'`. That is how a client module asks the server to do something. `examples/page.tsx` passes one to `ConfirmDialog`; copy that.
+
+6. **Write the markup.**
+   - The outermost element has `data-module="<id>"`.
+   - Build it from components (section 8) and the classes in section 9. No hex colours, no new CSS.
+   - A set of similar things is a real list (`<ul>` with `<li>`) with an `aria-label`, or a component that already is one.
+   - It never imports from `@/data`, `@/app` or Payload. A test fails if it does.
+
+7. **Use it on a real screen.** Import it into a page and give it real data. A module that no screen uses is not finished. This is how `members/[id]/page.tsx` uses the starter:
+
+   ```tsx
+   import { TagList } from '@/modules/tag-list'
+   // ...
+   <TagList label="Interests" tags={member.interests.map((interest) => ({ label: INTEREST[interest] }))} />
+   ```
+
+8. **Test it** in that screen's file in `tests/e2e/specs/`. At the least, that it is there and the screen is still accessible:
+
+   ```ts
+   await expect(page.locator('[data-module="tag-list"]')).toBeVisible()
+   await expectAccessible(page)
+   ```
+
+   For a client module, also do what a person does with it (click, open, confirm) and call `expectAccessible(page)` again while it is open. `tests/e2e/specs/examples.spec.ts` shows this for `ConfirmDialog`.
+
+9. **Update the three lists**, in the same change:
+   - Run `node skills/design/scripts/module-props.mjs`. It rewrites `references/module-props.md`.
+   - Add a row to the Modules table in section 8 of this file.
+   - In `references/module-catalogue.md`, change the module's last cell from `Planned` to `Done`, and add a row to the "Already in the repo" table near the top: ``| `tag-list` | `modules/tag-list.tsx` |``.
+
+10. **Check your work** (section 12).
 
 Modules are our own arrangements of open-source components. Never copy a paid or licensed block, template or kit from another website into this repo, in whole or reworked.
 
@@ -257,8 +359,10 @@ Import each from `@/modules/<file>`. **The exact props are in `references/module
 | Tick boxes on rows | `SelectionProvider` (`row-selection`), with `selection` on `DataTable` |
 | Actions for ticked rows | `BulkActionBar`, `CopySelected` (`bulk-action-bar`) |
 | A three-dot menu on a row | `RowActions` (`row-actions`) |
+| Asking before something that cannot be undone | `ConfirmDialog` (`confirm-dialog`) |
 | The same records as cards | `CardGrid` (`card-grid`) |
 | A status | `StatusBadge` (`status-badge`) |
+| Small labels on a record | `TagList` (`tag-list`) |
 | Previous, next, rows per page | `PaginationBar` (`pagination-bar`) |
 | Nothing yet, nothing matched, failed, loading | `TableEmpty`, `NoResults`, `TableError`, `TableSkeleton` (`table-states`) |
 
@@ -309,22 +413,7 @@ import { cn } from '@hyperspace/ui/lib/utils'
 | `<DropdownMenuItem asChild><Link href="/x">Go</Link></DropdownMenuItem>` | `<DropdownMenuItem render={<Link href="/x" />}>Go</DropdownMenuItem>` |
 | `data-[state=open]:...` | `data-open:...` |
 
-There is no `asChild` anywhere. The text goes inside the outer element, and `render` names the element to draw it as. Before using a component you have not used in this repo, open its file and one place it is already used:
-
-| Component | Already used in |
-| --- | --- |
-| A form: `FieldGroup`, `Field`, `FieldLabel`, `Input`, with a server action | `apps/web/src/components/sign-in-form.tsx` |
-| `DropdownMenu` | `apps/web/src/modules/row-actions.tsx` |
-| `Switch` | `apps/web/src/modules/insight-toggles.tsx` |
-| `Checkbox` | `apps/web/src/modules/row-selection.tsx` |
-| `Progress` | `apps/web/src/modules/ranked-list.tsx` |
-| `Empty` | `apps/web/src/modules/table-states.tsx` |
-| `Alert` | `apps/web/src/modules/callout.tsx` |
-| `Item` | `apps/web/src/modules/activity-feed.tsx` |
-| `toast` | `apps/web/src/modules/bulk-action-bar.tsx` |
-| A chart | `apps/web/src/modules/bar-chart-card.tsx` |
-
-A component that no screen uses yet (most of the overlays and the conversation set) has not been through the accessibility tests here. You may use it, and the screen that uses it must have a browser test.
+There is no `asChild` anywhere. The text goes inside the outer element, and `render` names the element to draw it as.
 
 Things that are not single components:
 
@@ -332,6 +421,76 @@ Things that are not single components:
 - **A date picker:** `Calendar` inside a `Popover`.
 - **A chart:** use `BarChartCard` or `LineChartCard`. Do not use the `chart` component directly unless you are writing a new chart module, and then copy `bar-chart-card.tsx` whole, including its hidden table.
 - **A short confirmation after an action:** `toast.add({ type: 'success', title: 'Saved' })` from a client component, with `import { toast } from '@hyperspace/ui/components/toast'`. It is already set up.
+
+### Where each component is already used
+
+Before using a component, find it here, open the file, and copy how it is used. Every one of these is covered by a browser test.
+
+| Component | A working use to copy |
+| --- | --- |
+| A form: `FieldGroup`, `Field`, `FieldLabel`, `Input`, with a server action | `apps/web/src/components/sign-in-form.tsx` |
+| `Dialog` | `apps/web/src/app/(app)/app/(shell)/examples/page.tsx` |
+| `AlertDialog` | Do not use it by hand. Use the `ConfirmDialog` module |
+| `Sheet` | `examples/page.tsx` |
+| `Popover` | `examples/page.tsx` |
+| `Tooltip` | `examples/page.tsx` |
+| `HoverCard` | `examples/page.tsx` |
+| `Tabs` | `examples/page.tsx` |
+| `Accordion` | `examples/page.tsx` |
+| `Select` | `examples/page.tsx` |
+| `DropdownMenu` | `apps/web/src/modules/row-actions.tsx` |
+| `Switch` | `apps/web/src/modules/insight-toggles.tsx` |
+| `Checkbox` | `apps/web/src/modules/row-selection.tsx` |
+| `Progress` | `apps/web/src/modules/ranked-list.tsx` |
+| `Empty`, `Skeleton` | `apps/web/src/modules/table-states.tsx` |
+| `Alert` | `apps/web/src/modules/callout.tsx` |
+| `Item` | `apps/web/src/modules/activity-feed.tsx` |
+| `ButtonGroup` | `apps/web/src/modules/dashboard-filters.tsx` |
+| `Badge` | `apps/web/src/modules/status-badge.tsx` |
+| `Card` | `apps/web/src/modules/stat-card.tsx` |
+| `Table` | `apps/web/src/modules/data-table.tsx` |
+| `toast` | `apps/web/src/modules/bulk-action-bar.tsx` |
+| `chart` | `apps/web/src/modules/bar-chart-card.tsx` |
+
+The examples screen is at `/app/examples`. It is not in the sidebar.
+
+### Use a component for the first time
+
+Follow this when the component you need is **not** in the table above. No screen here has used it, so it has never been tested in this repo. The steps prove it works before a real screen depends on it.
+
+1. **Check the table above once more.** If the component is there, copy that use and stop.
+
+2. **Read the component's file**, `packages/ui/src/components/<name>.tsx`. Do not edit it.
+   - The last lines, `export { ... }`, list its parts. You may use only those names.
+   - For each part you will use, read its function to see what props it takes.
+
+3. **Work out how the parts nest.** Find the closest relative on the examples screen and follow its shape:
+
+   | Kind | Shape | Relative to copy |
+   | --- | --- | --- |
+   | Something that opens over the page | Root, then a Trigger, then a Content that holds a Header with a Title and a Description | `Dialog`, `Sheet` or `Popover` in `examples/page.tsx` |
+   | Something that shows one of several panels | Root, then a list of triggers, then one content per trigger, matched by `value` | `Tabs` or `Accordion` |
+   | A form input | Inside a `Field`, with a `FieldLabel` whose `htmlFor` matches the input's `id` | `Select` |
+
+   Rules that hold for all of them:
+   - A trigger is drawn as a button with `render`: `<DialogTrigger render={<Button variant="outline" />}>Open</DialogTrigger>`.
+   - A dialog, a sheet and a popover each have a Title part. Always use it: without one, a screen reader cannot say what opened, and the accessibility check fails.
+   - A tooltip and a hover card have no Title part. Their trigger must make sense by itself (a button with an `aria-label`, or a link with words), and what they show is extra, never the only place something is said.
+   - Give `Select` an `items` list (`[{ value, label }]`), so the chosen option shows its label.
+   - These components keep their own open and closed state. A page can use them without `'use client'`.
+   - To do something when a person confirms, you need a client module. Use `ConfirmDialog`, or copy it.
+
+4. **Add an example** to `apps/web/src/app/(app)/app/(shell)/examples/page.tsx`. Copy one `<Example ...>` block, give it a new `id`, the component's name, one line on what to use it for, and the smallest correct use. Use invented text.
+
+5. **Add its test** to `tests/e2e/specs/examples.spec.ts`:
+   - In the first test, raise the number in `toHaveCount(...)` by one.
+   - Add a test, or extend one, that opens or uses the component, calls `expectAccessible(page)` while it is open, and closes it. Copy the test for the relative you chose in step 3.
+
+6. **Check your work** (section 12). If the accessibility check fails on your example, the message names the rule and the element. Fix the example; never remove the check.
+
+7. **Add a row** to the table above, pointing at `examples/page.tsx`.
+
+8. **Now use it on the real screen**, by copying from your example.
 
 ## 9. The look: use exactly these
 
@@ -387,6 +546,21 @@ Never put `text-muted-foreground` on `bg-muted`: use `text-foreground` there. Th
 
 - Format a count with `count(value)` from `@/activity` (it adds thousands separators).
 - Say things plainly. "Nothing matched" is better than "No results found for your query".
+
+**Habits to avoid.** These make a screen look machine-made, and several also fail the accessibility check. Do not do any of them:
+
+- A card inside a card. If a card needs parts, separate them with space, a `Separator` or an eyebrow.
+- A gradient, a glow, or a drop shadow used to make something stand out. Separate things with a `border` and space.
+- An icon in a coloured tile above every heading or every card. An icon goes beside its words, and only where it helps a person find something.
+- Grey text on a coloured background.
+- A second accent colour, or colour used only for decoration.
+- Every button filled. One filled button per view; the rest are `outline` or `ghost`.
+- Body text centred. Only an empty state is centred.
+- A heading level skipped. The page title is the only `h1`; a section is an `h2`. Do not jump to `h3`.
+- Text packed against the edge of its box. Leave a card's own padding alone.
+- An emoji used as an icon. Use `lucide-react`.
+- Placeholder text doing the job of a label.
+- Filler words: "Welcome to your dashboard", "Powerful insights at your fingertips", or lorem ipsum. Say what the screen is for, in plain words, or say nothing.
 
 ## 10. Change the look everywhere
 
@@ -481,6 +655,56 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 ```
 
+### Make a screen sturdy
+
+Do this before calling a new screen done, and whenever asked to make one sturdier. Try each case and fix what breaks.
+
+| Try | How | It should |
+| --- | --- | --- |
+| No records | `curl -X PUT http://127.0.0.1:4010/control/modes/audience -H 'x-hs-control: local-control-only' -H 'content-type: application/json' -d '{"mode":"empty"}'` (use `catalog` for the catalog) | Show `TableEmpty`, with words that say what will appear here |
+| The partner system is down | The same command with `"mode":"down"` | Show `TableError`, with a way to try again. Home still opens |
+| The partner system is slow | The same command with `"mode":"slow"` | Still open. A list shows its loading state first (the `loading.tsx` beside its page) |
+| Put it back | `curl -X POST http://127.0.0.1:4010/control/reset -H 'x-hs-control: local-control-only'` | Always do this when you finish |
+| A search that matches nothing | Type nonsense in the search box | Show `NoResults`, with a link that clears the search |
+| A very long name | Temporarily make one label long in the page | Wrap, or cut short with `truncate`. Never push the layout sideways |
+| One record, and many | Filter down to one; raise rows per page | Look right both ways |
+| A role that can only read | Sign in as `viewer1@example.test` | Show no control that changes anything |
+| An address for something that does not exist | Open a record address with a made-up ID | Answer "not found" (status 404) |
+| Reload, and the back button | Make some choices, reload, go back | Keep the choices; go back one choice at a time |
+| The narrowest laptop | Make the window 1280 px wide | Nothing overlaps or is cut off |
+| The keyboard only | Press Tab through the screen; Escape on anything open | Reach every control, always see where you are, and close what is open |
+
+### Review a screen
+
+Do this when asked to review, critique or polish a screen. **Report first. Change nothing until the person says which findings to fix**, unless they asked you to fix as you go.
+
+1. Open the screen in light and in dark, as `editor1@example.test` and as `viewer1@example.test`.
+2. Go through every line of this list and write down each thing that is wrong.
+
+   | Check | A finding is |
+   | --- | --- |
+   | One thing leads | Nothing stands out, or several things fight for attention |
+   | Built from modules | A title, table, filter or empty state written by hand where a module exists (section 8) |
+   | The look | Any colour, text style or spacing not in section 9. Any "habit to avoid" |
+   | Words | A label that is a sentence. A button that says "OK" or "Submit". Jargon. Filler |
+   | Every state | No empty state, error state, "nothing matched" state or loading state |
+   | Choices in the address | A choice that is lost on reload, or cannot be linked to |
+   | Roles | A read-only role is shown a control that changes something |
+   | Sturdy | Anything that fails "Make a screen sturdy" above |
+   | Accessibility | No browser test for the screen, or one that does not check dark, or does not check with a menu or dialog open |
+
+3. Give each finding a rank:
+
+   | Rank | Means |
+   | --- | --- |
+   | P0 | Broken, or a person cannot use it: a failing check, a control out of reach of the keyboard, the wrong role allowed |
+   | P1 | Misleading or wrong: unclear words, a missing state, a choice lost on reload |
+   | P2 | Inconsistent with the rest of the app: breaks section 9, or hand-written where a module exists |
+   | P3 | Could be better: a matter of taste |
+
+4. Report the findings as a list, most serious first. For each: its rank, where it is (screen and part), what is wrong, and the fix in one line. Say how many of each rank there are. If there are none at a rank, say so. Do not pad the list: a screen with nothing wrong at P0 to P2 is a good result.
+5. Fix only what the person chooses, one finding at a time, then run the checks at the top of this section.
+
 ## 13. When to stop and ask
 
 Stop and ask the person, in one short question, when:
@@ -499,8 +723,10 @@ Each of these passed the type-check and still broke something. Check your work a
 
 | What was done | What went wrong | Do this |
 | --- | --- | --- |
-| Passed a function to a client module | The build failed: functions cannot cross from server to client | Pass data or JSX. See section 7, step 5 |
+| Passed an ordinary function to a client module | The build failed: functions cannot cross from server to client | Pass data, JSX or a server action. See section 7, step 5 |
 | Wrote `asChild` | Nothing rendered as intended; these components have no `asChild` | Use `render={<... />}` |
+| Used `AlertDialog` by hand and put the work on `AlertDialogAction` | That button is a plain button: it does not close the dialog or wait for the work | Use the `ConfirmDialog` module |
+| Looked for a tooltip in a test with `getByRole('tooltip')` | Not found: this tooltip has no such role | Find it with `[data-slot="tooltip-content"]` |
 | Put `aria-hidden` on a chart that could take keyboard focus | Accessibility check failed | Copy `bar-chart-card.tsx`: it also sets `accessibilityLayer={false}` |
 | Red text on its own pale red tint | Contrast was 4.4 to 1; the check needs 4.5 | Do not change `--destructive` without rerunning the browser tests |
 | `text-muted-foreground` on `bg-muted` | Contrast too low | Use `text-foreground` on a muted background |
@@ -519,6 +745,7 @@ Each of these passed the type-check and still broke something. Check your work a
 | --- | --- | --- |
 | `references/module-props.md` | The exact props of every module | Before using any module |
 | `references/module-catalogue.md` | Every module and page template that is built or planned, with IDs, priorities and status | Before adding a module, or when asked what to build |
+| `apps/web/src/app/(app)/app/(shell)/examples/page.tsx` | A working, tested example of each component the sample screens do not use | Before using one of those components |
 | `scripts/module-props.mjs` | Rewrites `module-props.md` from the source | After adding or changing a module |
 
 To take in components that shadcn has published since this set was downloaded (only when the person asks): `cd packages/ui && pnpm exec shadcn add --all --yes && cd ../.. && pnpm install`, then `pnpm typecheck` and `pnpm licences`. It needs network access, adds only what is missing, and never changes an existing file.
