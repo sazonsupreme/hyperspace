@@ -8,7 +8,7 @@
  * every role's permissions for it are already testable.
  */
 import type { NavGroup } from '@hyperspace/repository/permissions'
-import { ClipboardCheckIcon, HouseIcon, LayoutListIcon, SettingsIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
+import { ChartColumnIcon, ClipboardCheckIcon, HouseIcon, LayoutListIcon, SettingsIcon, UsersIcon, WrenchIcon, type LucideIcon } from 'lucide-react'
 
 /** The app's base path. `/admin` and `/api` stay Payload's. */
 export const APP_BASE = '/app'
@@ -29,16 +29,19 @@ export interface Screen {
 export const GROUP_LABELS: Record<NavGroup, string | null> = {
   home: null,
   workspace: 'Workspace',
+  insights: 'Insights',
   review: 'Review',
   settings: 'Settings',
 }
 
-export const GROUP_ORDER: NavGroup[] = ['home', 'workspace', 'review', 'settings']
+export const GROUP_ORDER: NavGroup[] = ['home', 'workspace', 'insights', 'review', 'settings']
 
 /** The starter's example screens. Replace everything but Home with the prototype's own. */
 export const SCREENS: Screen[] = [
   { id: 'home', label: 'Home', group: 'home', path: '', icon: HouseIcon, built: true },
   { id: 'items', label: 'Items', group: 'workspace', path: 'items', icon: LayoutListIcon, built: true },
+  { id: 'insights', label: 'Overview', group: 'insights', path: 'insights', icon: ChartColumnIcon, built: true },
+  { id: 'members', label: 'Members', group: 'insights', path: 'members', icon: UsersIcon, built: true },
   { id: 'review-queue', label: 'Review queue', group: 'review', path: 'review', icon: ClipboardCheckIcon, built: false },
   { id: 'preferences', label: 'Preferences', group: 'settings', path: 'settings', icon: SettingsIcon, built: false },
 ]

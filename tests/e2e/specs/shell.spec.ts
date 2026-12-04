@@ -33,19 +33,19 @@ test.describe('signing in', () => {
 })
 
 test.describe('what each role sees', () => {
-  test('an editor sees the workspace and review, not settings or the back office', async ({ page }) => {
+  test('an editor sees the workspace, insights and review, not settings or the back office', async ({ page }) => {
     await signIn(page, 'editor')
-    expect(await navIds(page)).toEqual(['home', 'items', 'review-queue'])
+    expect(await navIds(page)).toEqual(['home', 'items', 'insights', 'members', 'review-queue'])
   })
 
-  test('a viewer sees the workspace only', async ({ page }) => {
+  test('a viewer sees the workspace and insights only', async ({ page }) => {
     await signIn(page, 'viewer')
-    expect(await navIds(page)).toEqual(['home', 'items'])
+    expect(await navIds(page)).toEqual(['home', 'items', 'insights', 'members'])
   })
 
   test('an admin sees everything, and the link to the back office', async ({ page }) => {
     await signIn(page, 'admin')
-    expect(await navIds(page)).toEqual(['home', 'items', 'review-queue', 'preferences', 'back-office'])
+    expect(await navIds(page)).toEqual(['home', 'items', 'insights', 'members', 'review-queue', 'preferences', 'back-office'])
   })
 })
 
@@ -74,7 +74,7 @@ test.describe('screens', () => {
 
   test('every registry route lands on itself', async ({ page }) => {
     await signIn(page, 'admin')
-    for (const id of ['items', 'review-queue', 'preferences']) {
+    for (const id of ['items', 'insights', 'members', 'review-queue', 'preferences']) {
       await page.goto('/app')
       const link = page.locator(`[data-nav="${id}"]`)
       const href = await link.getAttribute('href')

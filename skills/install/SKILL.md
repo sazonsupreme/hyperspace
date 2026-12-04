@@ -45,13 +45,14 @@ The first install takes a few minutes, mostly download. The first `pnpm stack up
 | Next.js and React | The web framework |
 | Payload CMS | The content repository and the back office at `/admin` |
 | shadcn/ui, Base UI, Tailwind CSS 4, lucide | The full component set (63 components, already in the repo), styling and icons |
+| Inter and JetBrains Mono | The two open-source typefaces the theme uses, shipped with the app |
 | Recharts and Shiki | Charts and code highlighting, used by the `chart` and `code-block` components |
 | Fastify | The mock partner service |
 | Ajv and JSON Schema tooling | Contracts and generated types |
 | pino | Structured logs |
 | TypeScript, tsx, Vitest, Playwright's test runner | Language, runner and tests |
 
-Already in the repo, with nothing to download: the modules in `apps/web/src/modules/`, the example Items page built from them, and the three skills.
+Already in the repo, with nothing to download: the modules in `apps/web/src/modules/`, the sample pages built from them (Home, Items, an insights dashboard, a members list and a member profile), and the three skills.
 
 ## Steps
 
@@ -97,7 +98,7 @@ Already in the repo, with nothing to download: the modules in `apps/web/src/modu
    - The app is at http://localhost:3000/app (or the port set in `.env`).
    - Sign in as `editor1@example.test`, `admin1@example.test`, `reviewer1@example.test` or `viewer1@example.test`. The shared password is `synthetic-demo-only-0000`.
    - The admin can also open the back office at `/admin`.
-   - Items, in the sidebar, is a working example: a list with search, filters, sorting and pages, reading from the mock partner system.
+   - The sidebar has working samples on synthetic data: Items (a plain list), Insights (a dashboard with insights that switch on and off) and Members (a list with selection and a profile for each member).
    - To build from here, ask for `/design` (screens, modules, the look) or `/data` (contracts, seed data, roles, mock systems).
    - `pnpm stack down` stops it; `pnpm stack up` starts it again; the data is kept.
 

@@ -28,6 +28,7 @@ const WAITING: Record<string, string> = {
   'CC-BY-4.0': 'caniuse-lite: browser support data the web framework reads at build time. Data, not code.',
   'CC0-1.0': 'Public-domain dedications on small utilities.',
   Unlicense: 'Public-domain dedications on small utilities.',
+  'OFL-1.1': 'The two typefaces the theme uses (Inter and JetBrains Mono, from Fontsource). The SIL Open Font License: free to use, bundle and ship; fonts only, not code.',
 }
 
 interface Listed {

@@ -5,7 +5,7 @@ description: Build and change the visual side of a Hyperspace prototype from its
 
 # Design in Hyperspace
 
-Every screen is built from one shared component package, on the stock shadcn/ui system. The goal is screens that look finished on day one without anyone making design decisions from scratch.
+Every screen is built from one shared component package, on the shadcn/ui system, with the starter's own look on top. The goal is screens that look finished on day one without anyone making design decisions from scratch.
 
 ## Three levels: components, modules, pages
 
@@ -69,8 +69,8 @@ Three entries on shadcn's list are recipes, not files:
 
 Things to know before reaching for a few of them:
 
-- `toast` needs its `Toaster` placed once in the app layout before any toast can show. It is not wired in yet.
-- `chart` draws with Recharts and `code-block` highlights with Shiki. Both are client components and add weight to the page, so use them where a screen needs them and nowhere else.
+- `toast` is wired in: the `Toaster` is in the app's root layout. From client code, `import { toast } from '@hyperspace/ui/components/toast'` and call `toast.add({ type: 'success', title: '...' })`.
+- `chart` draws with Recharts and `code-block` highlights with Shiki. Both are client components and add weight to the page, so use them where a screen needs them and nowhere else. For a chart, start from `BarChartCard` or `LineChartCard`.
 - `code-block` goes with `@hyperspace/ui/hooks/use-highlighted-code` and `@hyperspace/ui/lib/highlighter`.
 - Only the components the shell, the sign-in screen and the modules already use have been through the browser and accessibility tests. Treat any other as untested until a screen with a browser test uses it.
 
@@ -88,21 +88,54 @@ Import each from `@/modules/<file>`. Every one takes plain data as props and fet
 
 | Module | File | What it gives you |
 | --- | --- | --- |
-| Page header | `page-header` | `PageHeader`: title, one-line description, and a slot for the page's main actions |
-| Table toolbar | `table-toolbar` | `TableToolbar`: a search box, a row of quick filters and a count of what matched |
-| Data table | `data-table` | `DataTable`: rows and columns from a list of column definitions, each saying how to draw its cell |
+| Page header | `page-header` | `PageHeader`: a small label, the title, a one-line description, and a slot for the page's main actions |
+| Record header | `record-header` | `RecordHeader`: a way back, the record's title and status, a line of identifying facts, and its actions |
+| Callout | `callout` | `Callout`: a boxed note for something a person should know |
+| Stat card and stat row | `stat-card`, `stat-row` | `StatCard`: one number with its label and a line of context. `StatRow`: two to four of them across the top of a page |
+| Dashboard grid | `dashboard-grid` | `DashboardGrid`: cards two across. `DashboardWide`: a card that takes the full width |
+| Dashboard filters | `dashboard-filters` | `DashboardFilters`: groups of linked choices that drive every card on a page, such as a segment and what to break the numbers down by |
+| Insight toggles | `insight-toggles` | `InsightToggles`: a row of switches that turn parts of a page on and off. What is off is kept in the address |
+| Bar chart card | `bar-chart-card` | `BarChartCard`: one measure compared across a few categories |
+| Line chart card | `line-chart-card` | `LineChartCard`: one measure over time |
+| Ranked list | `ranked-list` | `RankedList`: a few items in order, each with a bar, a value and a line of meaning |
+| Description list | `description-list` | `DescriptionList`: the facts about one record, as label and value pairs |
+| Table toolbar | `table-toolbar` | `TableToolbar`: a search box, a row of quick filters, a switch between views, and a count of what matched |
+| Data table | `data-table` | `DataTable`: rows and columns from a list of column definitions. Give it `selection` for tick boxes |
 | Sortable header | `sortable-header` | `SortableHeader`: a column heading that sorts. `DataTable` uses it for any column with a `sortHref` |
+| Row selection | `row-selection` | `SelectionProvider` around a table and its bulk bar; `useSelection()` in any client code under it |
+| Bulk action bar | `bulk-action-bar` | `BulkActionBar`: appears when rows are ticked and holds actions for all of them. `CopySelected`: a safe first action that copies one value per row and confirms with a toast |
+| Row actions | `row-actions` | `RowActions`: the three-dot menu on a row. Each action is a link |
+| Card grid | `card-grid` | `CardGrid`: the same records as cards. The screen says how to draw one |
 | Status badge | `status-badge` | `StatusBadge`: one look per tone (`positive`, `neutral`, `info`, `negative`), so a status looks the same everywhere |
-| Pagination bar | `pagination-bar` | `PaginationBar`: "Showing 1 to 5 of 6", the page number, and previous and next |
+| Pagination bar | `pagination-bar` | `PaginationBar`: "Showing 1 to 10 of 48", previous and next, and a choice of rows per page |
 | Table states | `table-states` | `TableEmpty` (nothing exists yet), `NoResults` (nothing matched), `TableError` (could not be fetched), `TableSkeleton` (loading) |
 
 The helpers in `apps/web/src/list-query.ts` go with them: `first`, `matches`, `compareBy`, `paginate` and `hrefWith`. They keep a list's search, filter, sort and page in the address, so a view can be linked to and reloaded.
 
-**The page to copy for any list:** `apps/web/src/app/(app)/app/(shell)/items/page.tsx`. It reads the address, fetches through `@/data`, and hands the result to the modules above. A new list screen is that file with its own columns, statuses and data function. Where the data comes from, and what the page does when it is empty or fails, is the `/data` skill's recipe 7.
+**Pages to copy.** Each reads the address, fetches through `@/data`, and hands the result to modules. All are under `apps/web/src/app/(app)/app/(shell)/`:
+
+| For | Copy | What it shows |
+| --- | --- | --- |
+| A plain list | `items/page.tsx` | Search, filters, sorting, pages, rows per page |
+| A full list | `members/(list)/page.tsx` | The same, plus row selection, a bulk action, row actions, and a table or cards view |
+| A dashboard | `insights/page.tsx` | Filters, insight switches, a stat row, two bar charts, a line chart and a ranked list |
+| One record | `members/[id]/page.tsx` | A record header, switches for its parts, a stat row, a ranked list and a description list |
+| A landing screen | `page.tsx` (Home) | A callout, a stat row and a card for each screen the role can reach |
+
+A new screen is one of those files with its own columns, labels and data function. Where the data comes from, and what the page does when it is empty or fails, is the `/data` skill's recipe 7.
+
+## Patterns the sample pages set
+
+- **Whatever a person chose is in the address.** Search, filter, sort, page, rows per page, the view, the segment, and which insights are switched off. A view can then be linked to, reloaded and sent to someone else. Use `hrefWith` to build each link, and leave defaults out so the plain view has a plain address.
+- **Switches that show and hide.** `InsightToggles` takes, for each switch, the address of the same page with that one flipped. The helpers `hiddenFrom` and `toggled` in `apps/web/src/insights.ts` keep the `hide=a,b` list tidy.
+- **Selection is the exception.** Ticked rows are a passing thing, so they live in `SelectionProvider`, not the address. They are kept while a person searches, sorts and pages.
+- **A chart is never the only way to the numbers.** `BarChartCard` and `LineChartCard` hide the drawing from screen readers and give the same rows as a table only they meet. A new chart module does the same: `aria-hidden` on the chart, `accessibilityLayer={false}` on the Recharts element, and an `sr-only` table.
+- **Work the numbers out in a pure helper, not in the page.** `apps/web/src/insights.ts` turns records into rows for a chart or a list, and has its own unit test.
+- **A page that can answer "not found" must not sit under a `loading.tsx`.** A loading file starts the answer early, so the status is already 200. Put the list and its loading file in a route group, as `members/(list)/` does, and leave the record page beside it.
 
 ## The module catalogue
 
-`references/module-catalogue.md`, beside this file, is the planned set: 150 modules in 14 categories and 26 page templates, each with an ID, what it does, the components it is built from, the pages that use it, a priority and a status. Read it when:
+`references/module-catalogue.md`, beside this file, is the planned set: 152 modules in 14 categories and 26 page templates, each with an ID, what it does, the components it is built from, the pages that use it, a priority and a status. Read it when:
 
 - a request needs a module that is not built yet. Use the catalogue's ID and description, so the same thing is never built twice under two names;
 - asked for a whole screen. Find its page template and build the modules it lists, P0 first;
@@ -190,7 +223,7 @@ When unsure, read the component's file in `packages/ui/src/components/` and an e
 
 | Need | Use | Example in the repo |
 | --- | --- | --- |
-| Page title and actions | The `PageHeader` module | `(shell)/items/page.tsx` |
+| Page title and actions | The `PageHeader` module, with an `eyebrow` for the small label above it | `(shell)/items/page.tsx` |
 | A list of records | The list modules: `TableToolbar`, `DataTable`, `PaginationBar`, and the table states | `(shell)/items/page.tsx` |
 | A status | The `StatusBadge` module, with a tone | `(shell)/items/page.tsx` |
 | A block of content | `Card` with `CardHeader`, `CardTitle`, `CardDescription`, `CardContent` | `(shell)/page.tsx` |
@@ -201,8 +234,12 @@ When unsure, read the component's file in `packages/ui/src/components/` and an e
 | A side panel or dialog | `Sheet` for a panel, `Dialog` for a question, `AlertDialog` to confirm something that cannot be undone | compose as needed |
 | Choosing from a long list | `Combobox`, or `Command` inside a `Popover` | compose as needed |
 | Choosing a date | `Calendar` inside a `Popover` | compose as needed |
-| A short message after an action | `toast`, once its `Toaster` is in the layout | compose as needed |
-| A number over time | `chart` inside a `Card` | compose as needed |
+| A short message after an action | `toast.add(...)` from client code | `modules/bulk-action-bar.tsx` |
+| A number over time, or compared across categories | The `LineChartCard` or `BarChartCard` module | `(shell)/insights/page.tsx` |
+| Headline numbers | The `StatRow` module | `(shell)/insights/page.tsx` |
+| Parts of a page that switch on and off | The `InsightToggles` module | `(shell)/insights/page.tsx` |
+| The facts about one record | The `RecordHeader` and `DescriptionList` modules | `(shell)/members/[id]/page.tsx` |
+| Acting on several rows at once | `DataTable` with `selection`, inside a `SelectionProvider`, with a `BulkActionBar` | `(shell)/members/(list)/page.tsx` |
 | Something still loading | `Skeleton` for a known shape, `Spinner` for a short wait, `Progress` when the amount done is known | `modules/table-states.tsx` |
 
 Layout rules the shell already follows:
@@ -219,22 +256,42 @@ Layout rules the shell already follows:
 - Screens, modules and components never import Payload or the repository. A test enforces this.
 - Modules also never import `@/data`: they get data as props. Only pages and the shell's own components (the sidebar, the account menu) call it.
 
+## The look
+
+Ink and paper, one accent, heavy tight headings and monospace labels.
+
+| Part | Light | Dark |
+| --- | --- | --- |
+| Page | Cool paper, `#f5f5f8` | Blue-black ink, `#0b0a14` |
+| Cards | White | A step lighter than the page, `#14121e` |
+| Text | Ink, `#0e0d18` | Near white, `#f2f2f7` |
+| Accent (`primary`) | Deep cornflower, `#3050b4`, with white text | Cornflower, `#7b9cec`, with ink text |
+| Charts | `--chart-1` is the accent; `--chart-2` to `--chart-5` are violet, teal, amber and slate | The same hues, lighter |
+
+- **Type:** Inter for text and headings, JetBrains Mono for labels, IDs and addresses. Both are open source and ship with the app, so no font is fetched at run time. Headings are bold with tight letter spacing.
+- **The eyebrow:** the small monospace label in spaced capitals above a title, a number or a group of controls. Use the `eyebrow` class, or the `eyebrow` prop on `PageHeader` and `RecordHeader`. It carries a short noun, never a sentence.
+- **Numbers:** big, bold and `tabular-nums` in a stat; monospace when small, as in a table cell.
+- **Corners:** moderate, from `--radius: 0.625rem`.
+- **One accent.** The active choice in a group, a switch that is on, a bar in a chart and a link's focus ring are all the accent. Do not add a second accent colour to a screen: use weight, size and the muted text colour for emphasis.
+
+The look is the starter's own. Do not add a company's logo, brand colours, fonts or design-system assets, and use invented names.
+
 ## Change the look
 
 All of it lives in `packages/ui/src/styles/globals.css`.
 
-- **Colours:** the CSS variables under `:root` (light) and `.dark` (dark). Change `--primary` and its `-foreground` pair together, in both blocks.
+- **Colours:** the CSS variables under `:root` (light) and `.dark` (dark). Change `--primary` and its `-foreground` pair together, in both blocks, and keep white or ink text on it at 4.5:1 or better, hovered included.
+- **Red:** `--destructive` is tuned to keep 4.5:1 as text on its own tint, which a badge and a button use. Check that again if you change it.
 - **Corner radius:** `--radius`.
-- **Fonts:** `--font-sans` and `--font-mono`. The default is the system font stack, which needs no download and no font licence.
+- **Fonts:** `--font-sans` and `--font-mono` name the families. The files come from two packages imported at the top of `apps/web/src/app/(app)/layout.tsx`. To change a font, swap the package and the name. To use the system fonts, remove the two imports and the two names: the fallback stack is already there.
 - **Dark mode:** already wired through the account menu's Theme setting.
 
 The product name on screen comes from `apps/web/src/product.ts`.
 
-Do not add a company's logo, brand colours, fonts or design-system assets. Use the stock theme and invented names.
-
 ## Accessibility is part of done
 
 - The browser tests run an automated WCAG 2.1 AA check. Call `expectAccessible(page)` from `tests/e2e/specs/helpers.ts` in a test for every new screen, and again with any menu, dialog or drawer open.
+- Check dark as well as light: `await page.emulateMedia({ colorScheme: 'dark' })`, then `expectAccessible(page)` again. The two themes have different contrast.
 - The mistake that fails most often: muted text on a muted background. Do not put `text-muted-foreground` on `bg-muted`; use `text-foreground` there.
 - Every input has a label. Every icon-only button has an `aria-label`. Decorative icons have `aria-hidden="true"`.
 

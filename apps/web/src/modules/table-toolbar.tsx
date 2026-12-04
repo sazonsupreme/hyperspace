@@ -1,4 +1,5 @@
 import { Button } from '@hyperspace/ui/components/button'
+import { ButtonGroup } from '@hyperspace/ui/components/button-group'
 import { Input } from '@hyperspace/ui/components/input'
 import { SearchIcon } from 'lucide-react'
 import Link from 'next/link'
@@ -9,10 +10,13 @@ export interface QuickFilter {
   active: boolean
 }
 
+/** One way of showing the same records, such as a table or cards. */
+export type ViewOption = QuickFilter
+
 /**
- * Module: what sits above a table. A search box, a row of quick filters and a
- * count of what matched. The search is a plain form and the filters are links,
- * so everything a person chose is in the address.
+ * Module: what sits above a table. A search box, a row of quick filters, a
+ * switch between views and a count of what matched. The search is a plain form
+ * and the rest are links, so everything a person chose is in the address.
  */
 export function TableToolbar({
   action,
@@ -21,6 +25,7 @@ export function TableToolbar({
   keep = {},
   filters = [],
   filterLabel = 'Filter',
+  views = [],
   summary,
 }: {
   /** Where the search form goes: the list's own address. */
@@ -31,6 +36,8 @@ export function TableToolbar({
   keep?: Record<string, string | undefined>
   filters?: QuickFilter[]
   filterLabel?: string
+  /** Ways to show the same records. Leave out when there is only one. */
+  views?: ViewOption[]
   /** Such as "4 of 6 items". */
   summary?: string
 }) {
@@ -56,11 +63,24 @@ export function TableToolbar({
           ))}
         </nav>
       ) : null}
-      {summary ? (
-        <p className="ml-auto text-sm text-muted-foreground" data-testid="list-summary">
-          {summary}
-        </p>
-      ) : null}
+      <div className="ml-auto flex items-center gap-4">
+        {summary ? (
+          <p className="text-sm text-muted-foreground" data-testid="list-summary">
+            {summary}
+          </p>
+        ) : null}
+        {views.length ? (
+          <nav aria-label="View">
+            <ButtonGroup>
+              {views.map((view) => (
+                <Button key={view.label} size="sm" variant={view.active ? 'default' : 'outline'} aria-current={view.active ? 'true' : undefined} render={<Link href={view.href} />}>
+                  {view.label}
+                </Button>
+              ))}
+            </ButtonGroup>
+          </nav>
+        ) : null}
+      </div>
     </div>
   )
 }

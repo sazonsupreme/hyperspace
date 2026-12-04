@@ -1,13 +1,13 @@
 # Module catalogue
 
-The planned set of modules and the pages they build: 150 modules in 14 categories, and 26 page templates. The design skill reads this file to name, scope and place the next module.
+The planned set of modules and the pages they build: 152 modules in 14 categories, and 26 page templates. The design skill reads this file to name, scope and place the next module.
 
 ## How to read it
 
 - **ID** is the file name in `apps/web/src/modules/` and the value of `data-module`. Use it as written, so the same module is never built twice under two names.
 - **Built from** lists the components it is composed of. All of them are installed in `packages/ui/src/components/`.
 - **Priority:** P0 is needed by almost any prototype (36 modules), P1 by most, P2 only by some.
-- **Status:** `Done` means a first version exists in the repo (17 today). The description is the full intent, so a `Done` module may not do all of it yet. `Building` is partly there. `Planned` is not started.
+- **Status:** `Done` means a first version exists in the repo (32 today). The description is the full intent, so a `Done` module may not do all of it yet. `Building` is partly there. `Planned` is not started.
 - When you build or extend a module, change its status here in the same commit.
 - These are our own arrangements of open-source components. Names and descriptions are generic on purpose: no company, brand or product names.
 
@@ -25,14 +25,31 @@ The planned set of modules and the pages they build: 150 modules in 14 categorie
 | `data-table` | `modules/data-table.tsx` |
 | `table-toolbar` | `modules/table-toolbar.tsx` |
 | `sortable-header` | `modules/sortable-header.tsx` |
+| `row-actions` | `modules/row-actions.tsx` |
+| `bulk-action-bar` | `modules/bulk-action-bar.tsx` |
 | `table-states` | `modules/table-states.tsx` |
+| `card-grid` | `modules/card-grid.tsx` |
+| `description-list` | `modules/description-list.tsx` |
 | `status-badges` | `modules/status-badge.tsx` |
+| `row-selection` | `modules/row-selection.tsx` |
+| `record-header` | `modules/record-header.tsx` |
+| `stat-card` | `modules/stat-card.tsx` |
+| `stat-row` | `modules/stat-row.tsx` |
+| `line-chart-card` | `modules/line-chart-card.tsx` |
+| `bar-chart-card` | `modules/bar-chart-card.tsx` |
+| `ranked-list` | `modules/ranked-list.tsx` |
+| `dashboard-filters` | `modules/dashboard-filters.tsx`; link groups only, no date range yet |
+| `dashboard-grid` | `modules/dashboard-grid.tsx` |
+| `insight-toggles` | `modules/insight-toggles.tsx` |
 | `search-bar` | the search box inside `modules/table-toolbar.tsx`; not yet its own module |
 | `no-results` | `NoResults` in `modules/table-states.tsx` |
 | `empty-state` | `TableEmpty` in `modules/table-states.tsx` |
+| `loading-skeletons` | `TableSkeleton` in `modules/table-states.tsx`, used by the `loading.tsx` of each list; tables only so far |
 | `not-found` | `apps/web/src/app/(app)/not-found.tsx` |
 | `permission-denied` | `apps/web/src/components/permission-denied.tsx` |
 | `not-built` | `(shell)/[...screen]/page.tsx` |
+| `toasts` | the `Toaster` in `apps/web/src/app/(app)/layout.tsx`; raise one with `toast.add(...)` from `@hyperspace/ui/components/toast` |
+| `callout` | `modules/callout.tsx` |
 
 Some of these predate the `modules/` folder and live in `apps/web/src/components/`. Leave them there unless a change needs them moved.
 
@@ -75,27 +92,28 @@ Some of these predate the `modules/` folder and live in `apps/web/src/components
 | `data-table` | Data table | Rows and columns of records with sorting and row selection | table, checkbox, button | List, Report, Users and roles | P0 | Done |
 | `table-toolbar` | Table toolbar | Search box, quick filters and view options above a table | input, select, button, dropdown-menu | List, Report | P0 | Done |
 | `sortable-header` | Sortable column header | A column heading that sorts and shows its direction | button, table | List, Report | P0 | Done |
-| `row-actions` | Row actions menu | The three-dot menu of actions for one record | dropdown-menu, button | List, Card index | P0 | Planned |
-| `bulk-action-bar` | Bulk action bar | Appears when rows are selected, with actions for all of them | checkbox, button, badge | List | P1 | Planned |
+| `row-actions` | Row actions menu | The three-dot menu of actions for one record | dropdown-menu, button | List, Card index | P0 | Done |
+| `bulk-action-bar` | Bulk action bar | Appears when rows are selected, with actions for all of them | checkbox, button, badge | List | P1 | Done |
 | `column-chooser` | Column chooser | Show, hide and reorder a table's columns | dropdown-menu, checkbox | List, Report | P1 | Planned |
 | `inline-cell-edit` | Inline cell editing | Edit a value in place in a table and save on leaving the cell | input, select, table | List | P2 | Planned |
 | `expandable-row` | Expandable row | A table row that opens to show more detail beneath it | collapsible, table | List, Audit | P2 | Planned |
 | `table-states` | Table states | What a table shows while loading, when empty and when it fails | skeleton, empty, alert | List, Report | P0 | Done |
-| `card-grid` | Card grid | Records as a responsive grid of cards | card, badge | Card index, Media library | P0 | Planned |
+| `card-grid` | Card grid | Records as a responsive grid of cards | card, badge | Card index, Media library | P0 | Done |
 | `item-list` | Item list | Compact rows with an icon or avatar, a title, a note and an action | avatar, badge, button, item | List and detail, Search results | P1 | Planned |
 | `grouped-list` | Grouped list | A list split under section headings | separator, badge, item | List and detail | P2 | Planned |
-| `description-list` | Description list | Label and value pairs that describe one record | separator, label | Record detail, Profile | P0 | Planned |
+| `description-list` | Description list | Label and value pairs that describe one record | separator, label | Record detail, Profile | P0 | Done |
 | `tree-list` | Tree list | Nested records that open and close | collapsible, button | List | P2 | Planned |
 | `comparison-table` | Comparison table | Options side by side, with ticks and values for each row | table, badge | Report | P2 | Planned |
 | `status-badges` | Status badges | One shared set of status labels and colours used everywhere | badge | Every page | P0 | Done |
 | `tag-list` | Tag list | Small labels on a record, with an overflow count | badge, tooltip | List, Record detail | P1 | Planned |
 | `avatar-stack` | Avatar stack | Overlapping avatars for the people on a record | avatar, tooltip | Record detail, Board | P2 | Planned |
+| `row-selection` | Row selection | Tick boxes on a table's rows and heading, shared with the bulk action bar | checkbox | List | P1 | Done |
 
 ### Record detail
 
 | ID | Module | What it does | Built from | Used in pages | Priority | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `record-header` | Record header | A record's title, status, key facts and actions | badge, button, dropdown-menu | Record detail | P0 | Planned |
+| `record-header` | Record header | A record's title, status, key facts and actions | badge, button, dropdown-menu | Record detail | P0 | Done |
 | `detail-drawer` | Detail drawer | A record opened in a side panel without leaving the list | sheet, separator, button | List, Board | P0 | Planned |
 | `properties-panel` | Properties panel | A side column of a record's fields, editable in place | label, select, input, separator | Record detail | P1 | Planned |
 | `related-records` | Related records | Lists of the records linked to this one | card, table, button | Record detail | P1 | Planned |
@@ -134,18 +152,19 @@ Some of these predate the `modules/` folder and live in `apps/web/src/components
 
 | ID | Module | What it does | Built from | Used in pages | Priority | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `stat-card` | Stat card | One number with its label and the change since last period | card, badge | Dashboard, Home | P0 | Planned |
-| `stat-row` | Stat row | Three or four stat cards across the top of a page | card | Dashboard, Report | P0 | Planned |
+| `stat-card` | Stat card | One number with its label and the change since last period | card, badge | Dashboard, Home | P0 | Done |
+| `stat-row` | Stat row | Three or four stat cards across the top of a page | card | Dashboard, Report | P0 | Done |
 | `trend-card` | Trend card | A number with a small line showing its recent direction | card, badge, chart | Dashboard | P1 | Planned |
-| `line-chart-card` | Line chart card | A measure over time, as a line or an area | card, select, chart | Dashboard, Report | P1 | Planned |
-| `bar-chart-card` | Bar chart card | A measure compared across categories | card, select, chart | Dashboard, Report | P1 | Planned |
+| `line-chart-card` | Line chart card | A measure over time, as a line or an area | card, select, chart | Dashboard, Report | P1 | Done |
+| `bar-chart-card` | Bar chart card | A measure compared across categories | card, select, chart | Dashboard, Report | P1 | Done |
 | `share-chart-card` | Share chart card | Parts of a whole, as a ring | card, chart | Dashboard | P2 | Planned |
 | `progress-card` | Progress card | How far along something is toward a target | card, badge, progress | Dashboard, Getting started | P1 | Planned |
-| `ranked-list` | Ranked list | The top items by a measure, with a bar for each | card, table, progress | Dashboard | P2 | Planned |
-| `dashboard-filters` | Dashboard filter bar | Date range and segment choices that drive every chart on a page | select, button, calendar, popover | Dashboard, Report | P1 | Planned |
-| `dashboard-grid` | Dashboard grid | The layout that arranges cards in rows of two, three or four | card | Dashboard | P0 | Planned |
+| `ranked-list` | Ranked list | The top items by a measure, with a bar for each | card, table, progress | Dashboard | P2 | Done |
+| `dashboard-filters` | Dashboard filter bar | Date range and segment choices that drive every chart on a page | select, button, calendar, popover | Dashboard, Report | P1 | Building |
+| `dashboard-grid` | Dashboard grid | The layout that arranges cards in rows of two, three or four | card | Dashboard | P0 | Done |
 | `funnel-steps` | Funnel steps | Counts at each stage and the drop between them | card, badge, chart | Dashboard, Report | P2 | Planned |
 | `activity-heatmap` | Activity heatmap | A grid of days shaded by how much happened | card, tooltip | Dashboard | P2 | Planned |
+| `insight-toggles` | Insight toggles | Switches that turn parts of a page on and off, kept in the address so a view can be shared | switch | Dashboard, Record detail | P1 | Done |
 
 ### Search & filtering
 
@@ -180,13 +199,13 @@ Some of these predate the `modules/` folder and live in `apps/web/src/components
 | ID | Module | What it does | Built from | Used in pages | Priority | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `empty-state` | Empty state | Says there is nothing here yet and what to do first | empty, button | Every page | P0 | Done |
-| `loading-skeletons` | Loading skeletons | Grey placeholders shaped like the table, card or detail that is loading | skeleton | Every page | P0 | Planned |
+| `loading-skeletons` | Loading skeletons | Grey placeholders shaped like the table, card or detail that is loading | skeleton | Every page | P0 | Building |
 | `error-state` | Error state | Says something went wrong, in plain words, with a way to retry | alert, empty, button | Every page | P0 | Planned |
 | `not-found` | Not-found page | Says no page lives at this address and links home | empty, button | Error pages | P0 | Done |
 | `permission-denied` | Permission denied | Says this role cannot see the screen | empty | Error pages | P0 | Done |
 | `not-built` | Not-built placeholder | Holds a screen's place in the navigation before it exists | empty | Any page | P0 | Done |
-| `toasts` | Toasts | Short confirmations that appear and leave on their own | button, toast | Every page | P0 | Planned |
-| `callout` | Callout | A boxed note inside a page: information, warning or error | alert | Every page | P0 | Planned |
+| `toasts` | Toasts | Short confirmations that appear and leave on their own | button, toast | Every page | P0 | Done |
+| `callout` | Callout | A boxed note inside a page: information, warning or error | alert | Every page | P0 | Done |
 | `page-banner` | Page banner | A notice across the top of a page, with an action | alert, button | Every page | P1 | Planned |
 | `partner-down` | Partner-down notice | Says a connected system is slow or unavailable and what still works | alert, badge | List, Record detail | P1 | Planned |
 | `progress-indicator` | Progress indicator | Shows a long task is running and how far it has got | card, progress, spinner | Wizard, Media library | P2 | Planned |
@@ -265,14 +284,14 @@ Each page is an arrangement of modules for one job. Copy a `Done` or `Building` 
 | ID | Page | What it is for | Modules it is built from | Status |
 | --- | --- | --- | --- | --- |
 | `sign-in` | Sign-in | Where a person signs in | Sign-in form, Single sign-on buttons, One-time code | Done |
-| `home` | Home | The first screen after sign-in: who you are and what you can reach | Page header, Stat row, Activity feed, First-run starter, Suggested prompts | Building |
-| `list` | List | Find and act on many records | Page header, Table toolbar, Data table, Sortable column header, Row actions menu, Bulk action bar, Pagination bar, Table states, Detail drawer | Building |
+| `home` | Home | The first screen after sign-in: who you are, the headline numbers and what you can reach | Page header, Callout, Stat row, Card grid, Activity feed, First-run starter, Suggested prompts | Building |
+| `list` | List | Find and act on many records | Page header, Table toolbar, Data table, Sortable column header, Row selection, Row actions menu, Bulk action bar, Card grid, Pagination bar, Table states, Detail drawer | Building |
 | `card-index` | Card index | Browse records by how they look | Page header, Search bar, Filter chips, Sort menu, Card grid, Content card, Pagination bar, No-results state | Planned |
-| `record-detail` | Record detail | Everything about one record | Record header, Section tabs, Description list, Properties panel, Related records, Activity feed, Comment thread, Record footer | Planned |
+| `record-detail` | Record detail | Everything about one record | Record header, Insight toggles, Stat row, Ranked list, Description list, Section tabs, Properties panel, Related records, Activity feed, Comment thread, Record footer | Building |
 | `list-detail` | List and detail | A list on one side and the chosen record on the other | Item list, Search bar, Record header, Description list | Planned |
 | `form` | Form | Create or edit one record | Page header, Form section, Validation summary, Form actions bar, Confirm dialog | Planned |
 | `wizard-page` | Wizard | A long task in steps | Step indicator, Wizard, Option cards, Validation summary, Success panel | Planned |
-| `dashboard` | Dashboard | The numbers at a glance | Page header, Dashboard filter bar, Stat row, Dashboard grid, Line chart card, Bar chart card, Ranked list | Planned |
+| `dashboard` | Dashboard | The numbers at a glance, with insights that switch on and off | Page header, Dashboard filter bar, Insight toggles, Stat row, Dashboard grid, Line chart card, Bar chart card, Ranked list | Building |
 | `report` | Report | One question answered with charts and the rows behind them | Page header, Date range field, Line chart card, Comparison table, Data table | Planned |
 | `board-page` | Board | Work moving through stages | Page header, Filter chips, Board, Detail drawer, Avatar stack | Planned |
 | `schedule` | Schedule | What happens when | Page header, Month calendar, Upcoming list, Detail drawer | Planned |
@@ -291,4 +310,14 @@ Each page is an arrangement of modules for one job. Copy a `Done` or `Building` 
 | `account-recovery` | Sign-up and password reset | Create an account, or get back into one | Sign-up form, Password reset, Signed-out notice | Planned |
 | `landing` | Landing (optional) | A public page that explains the product | Site header and footer, Hero, Feature grid, Plan comparison, Questions and answers, Call-to-action band | Planned |
 
-The `list` page exists as `apps/web/src/app/(app)/app/(shell)/items/page.tsx`. shadcn's open-source blocks are a fair starting arrangement for `dashboard` (dashboard-01) and `sign-in` (login-03, login-04).
+Pages in the repo to copy, all under `apps/web/src/app/(app)/app/(shell)/`:
+
+| Template | Example | What it shows |
+| --- | --- | --- |
+| `list` | `items/page.tsx` | The plain list: search, filters, sorting, pages, rows per page |
+| `list` | `members/(list)/page.tsx` | The full list: all of the above, plus row selection, a bulk action, row actions, and a table or cards view |
+| `dashboard` | `insights/page.tsx` | Filters, insight switches, a stat row, two bar charts, a line chart and a ranked list |
+| `record-detail` | `members/[id]/page.tsx` | A record header, switches for its parts, a stat row, a ranked list and a description list |
+| `home` | `page.tsx` | A callout, a stat row and a card for each screen the role can reach |
+
+shadcn's open-source blocks are a fair starting arrangement for `sign-in` (login-03, login-04).

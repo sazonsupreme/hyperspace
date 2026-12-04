@@ -15,7 +15,7 @@ Data moves through five layers. Change them in this order, and run the check aft
 | 4. Repository | `packages/repository/` | What is stored (Payload collections on Postgres), who may do what, and the seed loader |
 | 5. Data functions | `apps/web/src/data/` | The only code in the app that reads or writes the repository or calls a partner system |
 
-Mock partner systems sit beside these, in `services/mocks/`.
+Mock partner systems sit beside these, in `services/mocks/`. The starter has two: `catalog`, which can be edited and refuses a stale edit, and `audience`, which is read-only, the way an insights system usually is to the apps that show its data.
 
 Above layer 5 is the screen. A page calls a data function and hands the plain result to modules, which draw it and fetch nothing themselves. Building the screen is the `/design` skill's job; recipe 7 covers the handover.
 
@@ -41,7 +41,7 @@ Changing a **stable** contract in a way that could break a reader fails the comp
 ## 2. Add seed data
 
 1. In `packages/seed/src/index.ts`, add the records to `SeedDataset` and build them in `buildSeed()`.
-2. Keep it pure: no clock, no random values. The same data must come out on every machine.
+2. Keep it pure: no clock, no random values. The same data must come out on every machine. For a larger dataset with a natural spread, use the repeatable number source `numbers(seed)` in that file, as the example members do: the same seed always gives the same numbers.
 3. Every name carries `SYNTHETIC`. Every address uses `@example.test`. Nothing describes a real person, company or product.
 4. The seed test pins the dataset's hash. After a deliberate change it fails and prints the new hash: copy it into `PINNED` in `packages/seed/test/seed.test.ts`, in the same commit.
 
@@ -80,7 +80,7 @@ Every data function lives in a file under `apps/web/src/data/` that starts with 
 1. Get the session first (`getSession()` or the `screenAccess` gate).
 2. Go through `asUser(payload, session.user)` from `data/as-user.ts`. It binds every call to the signed-in user with access control on.
 
-**From a partner system** (a mock): copy `apps/web/src/data/catalog.ts`.
+**From a partner system** (a mock): copy `apps/web/src/data/catalog.ts` for a list, or `apps/web/src/data/audience.ts` for a list and one record by ID, with a `not-found` result.
 
 1. Check the session first, and return a signed-out result when there is none.
 2. Call the partner over HTTP at `HS_MOCKS_URL`, with no caching and a timeout, the way a real system would be called.
@@ -114,7 +114,7 @@ A role change alters a database enum, so it also needs a migration (recipe 3, st
 For data that would come from a system you cannot or should not connect to.
 
 1. Add a contract for its records (recipe 1) and seed records (recipe 2).
-2. Add `services/mocks/src/<partner>.ts` with a small store class. Follow `catalog.ts`: it holds state, bumps a version on each change and refuses a stale edit.
+2. Add `services/mocks/src/<partner>.ts` with a small store class. Follow `catalog.ts` for records that are edited: it holds state, bumps a version on each change and refuses a stale edit. Follow `audience.ts` for records that are only read.
 3. In `services/mocks/src/app.ts`, add the partner's name to `PARTNERS`, create its store, and register its routes under `/partners/<partner>`. Honour the modes in a `preHandler`, as the catalog does.
 4. Add tests in `services/mocks/test/`.
 5. Add its data function in `apps/web/src/data/` (recipe 4, from a partner system).
@@ -134,7 +134,7 @@ curl -X POST http://127.0.0.1:4010/control/reset -H 'x-hs-control: local-control
 
 ## 7. Hand the data to a screen
 
-The example to copy is the Items page, `apps/web/src/app/(app)/app/(shell)/items/page.tsx`, which shows the catalog as a list.
+The example to copy for a list is the Items page, `apps/web/src/app/(app)/app/(shell)/items/page.tsx`, which shows the catalog. For data about people, with a dashboard and a profile for each record, copy the three audience screens: `insights/page.tsx`, `members/(list)/page.tsx` and `members/[id]/page.tsx`.
 
 1. The page calls one data function and branches on the result. Each branch has a module ready for it:
 
@@ -159,7 +159,9 @@ The example to copy is the Items page, `apps/web/src/app/(app)/app/(shell)/items
    Typed this way, adding a value to the contract fails the type-check until the screen says how to show it.
 4. Stored names carry the word SYNTHETIC. Show them with `shown(name)` from `@/display`.
 5. The Items page filters and sorts in memory, which suits a prototype's few dozen records. For a large collection, do it in the data function instead: pass the search, sort and page to Payload's `where`, `sort`, `limit` and `page`.
-6. Seed enough records to show the screen working. A list needs more than one page of them, and at least one record in each status.
+6. Seed enough records to show the screen working. A list needs more than one page of them, and at least one record in each status. A dashboard needs enough for its charts to have a shape: the example audience has 48 members, spread across every segment, region and channel.
+7. Counts, averages and shares for a dashboard are worked out in a pure helper with its own unit test, never in the page and never in a module. `apps/web/src/insights.ts` is the example: it turns members into rows a chart or a list can draw, and holds the labels for every enum value. Typed against the contract, a new enum value fails the type-check until it has a label.
+8. A signal, score or other insight about a person is data like any other: it is in the contract, with its range, and it is synthetic. Never show a worked-out insight that the contract does not define.
 
 For the modules themselves, and for building a new one, use the `/design` skill.
 

@@ -61,6 +61,18 @@ test.describe('the Items list', () => {
     await expect(rows(page)).toHaveCount(5)
   })
 
+  test('shows more rows on a page when asked, and keeps the choice in the address', async ({ page }) => {
+    await signIn(page, 'editor')
+    await page.goto('/app/items')
+    const sizes = page.getByTestId('page-sizes')
+    await expect(sizes.getByRole('link', { name: '5', exact: true })).toHaveAttribute('aria-current', 'true')
+    await sizes.getByRole('link', { name: '10', exact: true }).click()
+    await expect(page).toHaveURL(/size=10/)
+    await expect(rows(page)).toHaveCount(6)
+    await expect(page.getByTestId('pagination-summary')).toHaveText('Showing 1 to 6 of 6 items')
+    await expectAccessible(page)
+  })
+
   test('filters by status and keeps the filter in the address', async ({ page }) => {
     await signIn(page, 'editor')
     await page.goto('/app/items?status=draft')

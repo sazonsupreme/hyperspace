@@ -38,6 +38,27 @@ describe('the catalog mock', () => {
   })
 })
 
+describe('the audience mock', () => {
+  const setAudience = (mode: string) => app.inject({ method: 'PUT', url: '/control/modes/audience', headers: control, payload: { mode } })
+
+  it('lists the seeded members, each matching its contract, and serves one by ID', async () => {
+    const { members } = (await app.inject('/partners/audience/members')).json()
+    expect(members).toHaveLength(buildSeed().members.length)
+    for (const member of members) expect(validate('objects/member', member)).toEqual({ ok: true, issues: [] })
+    const id = buildSeed().members[0]!.id
+    expect((await app.inject(`/partners/audience/members/${id}`)).json().id).toBe(id)
+    expect((await app.inject('/partners/audience/members/member-9999-SYNTHETIC')).statusCode).toBe(404)
+  })
+
+  it('has its own mode, apart from the catalog', async () => {
+    await setAudience('down')
+    expect((await app.inject('/partners/audience/members')).statusCode).toBe(503)
+    expect((await app.inject('/partners/catalog/items')).statusCode).toBe(200)
+    await setAudience('empty')
+    expect((await app.inject('/partners/audience/members')).json()).toEqual({ members: [] })
+  })
+})
+
 describe('modes', () => {
   it('are set only with the control header', async () => {
     expect((await app.inject({ method: 'PUT', url: '/control/modes/catalog', payload: { mode: 'down' } })).statusCode).toBe(403)
@@ -66,7 +87,7 @@ describe('modes', () => {
     const id = buildSeed().catalogItems[0]!.id
     await setMode('down')
     await app.inject({ method: 'POST', url: '/control/reset', headers: control })
-    expect((await app.inject('/health')).json().modes).toEqual({ catalog: 'normal' })
+    expect((await app.inject('/health')).json().modes).toEqual({ catalog: 'normal', audience: 'normal' })
     expect((await app.inject(`/partners/catalog/items/${id}`)).json().version).toBe(1)
     expect(MODES).toContain('normal')
   })

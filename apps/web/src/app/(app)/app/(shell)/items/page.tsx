@@ -20,7 +20,8 @@ export const metadata: Metadata = { title: 'Items' }
  * sorted and paged. It is assembled from modules and adds only what is its
  * own: which columns, which statuses, and what each status means.
  */
-const PAGE_SIZE = 5
+const PAGE_SIZES = [5, 10, 25] as const
+const DEFAULT_SIZE = 5
 
 const STATUSES = ['active', 'draft', 'retired'] as const
 const STATUS: Record<CatalogItem['status'], { label: string; tone: Tone }> = {
@@ -53,10 +54,11 @@ export default async function ItemsPage({ searchParams }: Props) {
   const sortParam = first(params.sort)
   const sort: SortKey = isSortKey(sortParam) ? sortParam : 'name'
   const direction: SortDirection = first(params.dir) === 'desc' ? 'desc' : 'asc'
+  const size = PAGE_SIZES.find((value) => value === Number(first(params.size))) ?? DEFAULT_SIZE
   // What the address carries. Defaults are left out, so the plain list has a plain address.
-  const current = { q: q || undefined, status, sort: sort === 'name' ? undefined : sort, dir: direction === 'asc' ? undefined : direction }
+  const current = { q: q || undefined, status, sort: sort === 'name' ? undefined : sort, dir: direction === 'asc' ? undefined : direction, size: size === DEFAULT_SIZE ? undefined : String(size) }
 
-  const header = <PageHeader title="Items" description="The example catalog, read from the mock partner system." />
+  const header = <PageHeader eyebrow="Workspace" title="Items" description="The example catalog, read from the mock partner system." />
 
   const result = await listCatalogItems()
   if (!result.ok) {
@@ -77,7 +79,7 @@ export default async function ItemsPage({ searchParams }: Props) {
   }
 
   const filtered = result.items.filter((item) => (!status || item.status === status) && (!q || matches(`${shown(item.name)} ${item.id}`, q))).sort(compareBy(SORTS[sort], direction))
-  const page = paginate(filtered, Number(first(params.page)), PAGE_SIZE)
+  const page = paginate(filtered, Number(first(params.page)), size)
 
   const sortHref = (key: SortKey) => (next: SortDirection) => hrefWith(base, current, { sort: key === 'name' ? undefined : key, dir: next === 'asc' ? undefined : next })
   const columns: Column<CatalogItem>[] = [
@@ -104,7 +106,7 @@ export default async function ItemsPage({ searchParams }: Props) {
         action={base}
         query={q}
         placeholder="Search items"
-        keep={{ status, sort: current.sort, dir: current.dir }}
+        keep={{ status, sort: current.sort, dir: current.dir, size: current.size }}
         filterLabel="Filter by status"
         filters={[
           { label: 'All', href: hrefWith(base, current, { status: undefined }), active: !status },
@@ -115,7 +117,12 @@ export default async function ItemsPage({ searchParams }: Props) {
       {filtered.length ? (
         <>
           <DataTable caption="Catalog items" columns={columns} rows={page.rows} rowKey={(item) => item.id} sort={{ key: sort, direction }} />
-          <PaginationBar page={page} noun="items" hrefFor={(n) => hrefWith(base, current, { page: n > 1 ? String(n) : undefined })} />
+          <PaginationBar
+            page={page}
+            noun="items"
+            hrefFor={(n) => hrefWith(base, current, { page: n > 1 ? String(n) : undefined })}
+            sizes={PAGE_SIZES.map((value) => ({ size: value, href: hrefWith(base, current, { size: value === DEFAULT_SIZE ? undefined : String(value) }), active: size === value }))}
+          />
         </>
       ) : (
         <NoResults clearHref={base} what="items" />

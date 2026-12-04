@@ -5,6 +5,7 @@ export const CONTRACT_VERSION = "1.0.0"
 export type SchemaName =
   | "common/defs"
   | "objects/catalog-item"
+  | "objects/member"
   | "objects/user"
 
 export type JsonSchema = Record<string, unknown>
@@ -78,6 +79,134 @@ export const schemas: Record<SchemaName, JsonSchema> = {
       "status",
       "version",
       "updatedAt"
+    ],
+    "unevaluatedProperties": false
+  },
+  "objects/member": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://hyperspace.invalid/schemas/objects/member.schema.json",
+    "x-stability": "draft",
+    "title": "Member",
+    "description": "An example person in a synthetic audience, as a mock partner system serves it: who they are, how engaged they are, and the signals worked out about them. Replace it with the prototype's own contracts.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^member-[0-9]{4}-SYNTHETIC$",
+        "maxLength": 32
+      },
+      "name": {
+        "$ref": "../common/defs.schema.json#/$defs/syntheticName"
+      },
+      "email": {
+        "description": "Always on the reserved test domain.",
+        "type": "string",
+        "pattern": "^[a-z0-9.]+@example\\.test$",
+        "maxLength": 96
+      },
+      "segment": {
+        "description": "Where the member is in their life with the product.",
+        "enum": [
+          "new",
+          "active",
+          "lapsing",
+          "dormant"
+        ]
+      },
+      "region": {
+        "enum": [
+          "north",
+          "south",
+          "east",
+          "west"
+        ]
+      },
+      "channel": {
+        "description": "The channel the member uses most.",
+        "enum": [
+          "web",
+          "mobile",
+          "email"
+        ]
+      },
+      "joinedOn": {
+        "type": "string",
+        "format": "date"
+      },
+      "lastActiveAt": {
+        "type": "string",
+        "format": "date-time"
+      },
+      "engagement": {
+        "description": "A score from 0 to 100.",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+      },
+      "sessions30d": {
+        "description": "Sessions in the last 30 days.",
+        "type": "integer",
+        "minimum": 0
+      },
+      "interests": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "enum": [
+            "travel",
+            "dining",
+            "music",
+            "fitness",
+            "home",
+            "technology",
+            "outdoors",
+            "reading"
+          ]
+        }
+      },
+      "signals": {
+        "description": "Insights worked out about the member, each with how strong it is.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "enum": [
+                "likely-to-return",
+                "prefers-mobile",
+                "responds-to-email",
+                "deal-seeker",
+                "at-risk"
+              ]
+            },
+            "score": {
+              "description": "Strength from 0 to 100.",
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "key",
+            "score"
+          ],
+          "unevaluatedProperties": false
+        }
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "email",
+      "segment",
+      "region",
+      "channel",
+      "joinedOn",
+      "lastActiveAt",
+      "engagement",
+      "sessions30d",
+      "interests",
+      "signals"
     ],
     "unevaluatedProperties": false
   },

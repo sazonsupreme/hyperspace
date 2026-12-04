@@ -1,5 +1,9 @@
 import '@hyperspace/ui/globals.css'
+// The two typefaces the theme names. Shipped with the app: no font is fetched from anywhere at run time.
+import '@fontsource-variable/inter'
+import '@fontsource-variable/jetbrains-mono'
 
+import { Toaster } from '@hyperspace/ui/components/toast'
 import { TooltipProvider } from '@hyperspace/ui/components/tooltip'
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
@@ -22,7 +26,10 @@ export default function AppRootLayout({ children }: { children: ReactNode }) {
     <html lang="en" suppressHydrationWarning>
       <body>
         <ThemeProvider>
-          <TooltipProvider>{children}</TooltipProvider>
+          <TooltipProvider>
+            {/* Short confirmations appear here. Any client code can raise one with `toast.add(...)`. */}
+            <Toaster>{children}</Toaster>
+          </TooltipProvider>
         </ThemeProvider>
       </body>
     </html>

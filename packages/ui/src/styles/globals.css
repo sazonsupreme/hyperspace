@@ -3,9 +3,10 @@
 @import "shadcn/tailwind.css";
 
 /*
- * The one stylesheet for every screen. The shadcn theme, light and dark, with
- * rounder corners and a teal accent. The accent is the starter's own: no brand
- * color, logo or font from any company's design system belongs here.
+ * The one stylesheet for every screen. The shadcn theme, light and dark: ink
+ * and paper, one cornflower accent, heavy tight headings and monospace labels.
+ * The look is the starter's own: no brand color, logo or licensed font from
+ * any company's design system belongs here.
  *
  * Tailwind scans from the app's working directory and skips node_modules, so
  * this file names the two places classes are written: the apps, and this package.
@@ -62,81 +63,86 @@
     /* Set on every page that loads this stylesheet, and on no other. A test reads it
        to prove the app's styles never reach the back office. */
     --hs-ui: 1;
-    /* The system font stack. A web font would need the network at build and a font
-       licence the licence filter does not list. */
-    --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    /* Teal 800: white text on it keeps 4.5:1, hovered (80%) included. */
-    --primary: oklch(0.437 0.078 188.216);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    /* A shade darker than shadcn's stock red, whose 90% tint on white is 4.49:1: just under what small text needs. */
-    --destructive: oklch(0.55 0.24 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.6 0.118 184.704);
-    --chart-1: oklch(0.855 0.138 181.071);
-    --chart-2: oklch(0.704 0.14 182.503);
-    --chart-3: oklch(0.6 0.118 184.704);
-    --chart-4: oklch(0.511 0.096 186.391);
-    --chart-5: oklch(0.386 0.063 188.416);
-    /* Rounder than stock: cards come out near 20px, buttons capped at 12px. */
-    --radius: 0.875rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.437 0.078 188.216);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.6 0.118 184.704);
+    /* Two open-source typefaces (SIL Open Font License), shipped with the app so
+       no machine needs the network or a font of its own: a tight grotesque for
+       text and headings, and a monospace for labels, IDs and numbers in tables.
+       The app's root layout loads the files; the system stack is the fallback. */
+    --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    /* Light: cool paper, ink text, white cards. */
+    --background: #f5f5f8;
+    --foreground: #0e0d18;
+    --card: #ffffff;
+    --card-foreground: #0e0d18;
+    --popover: #ffffff;
+    --popover-foreground: #0e0d18;
+    /* Cornflower, deep enough that white text on it keeps 4.5:1, hovered (80%) included. */
+    --primary: #3050b4;
+    --primary-foreground: #ffffff;
+    --secondary: #e9e9f0;
+    --secondary-foreground: #0e0d18;
+    --muted: #ebebf1;
+    /* 5.6:1 or better on the page, on cards and on muted surfaces. */
+    --muted-foreground: #585b6c;
+    --accent: #e9e9f0;
+    --accent-foreground: #0e0d18;
+    /* Darker than shadcn's stock red, so it keeps 4.5:1 as text on white, on the page, and on its own tint in a badge or a button. */
+    --destructive: #bd1017;
+    --border: #dedee8;
+    --input: #d3d3df;
+    --ring: #6890d8;
+    /* Charts: the accent first, then four hues that stay apart from it and from each other. */
+    --chart-1: #4f72d6;
+    --chart-2: #8a6fd6;
+    --chart-3: #2f9e98;
+    --chart-4: #c9822f;
+    --chart-5: #7a7f96;
+    --radius: 0.625rem;
+    --sidebar: #efeff4;
+    --sidebar-foreground: #0e0d18;
+    --sidebar-primary: #3050b4;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e2e2ec;
+    --sidebar-accent-foreground: #0e0d18;
+    --sidebar-border: #dedee8;
+    --sidebar-ring: #6890d8;
 }
 
 .dark {
-    /* Near black with a cool cast, and cards a step lighter, as in the tweakcn look. */
-    --background: oklch(0.155 0.006 210);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.2 0.008 210);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.2 0.008 210);
-    --popover-foreground: oklch(0.985 0 0);
-    /* Teal 400, with teal 950 text. */
-    --primary: oklch(0.777 0.152 181.912);
-    --primary-foreground: oklch(0.277 0.046 192.524);
-    --secondary: oklch(0.265 0.008 210);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.265 0.008 210);
-    --muted-foreground: oklch(0.72 0.01 210);
-    --accent: oklch(0.265 0.008 210);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
+    /* Dark: blue-black ink with a trace of violet, cards a step lighter, a cornflower accent. */
+    --background: #0b0a14;
+    --foreground: #f2f2f7;
+    --card: #14121e;
+    --card-foreground: #f2f2f7;
+    --popover: #171522;
+    --popover-foreground: #f2f2f7;
+    /* Cornflower with ink text: 7.3:1. */
+    --primary: #7b9cec;
+    --primary-foreground: #0b0a14;
+    --secondary: #1d1b29;
+    --secondary-foreground: #f2f2f7;
+    --muted: #1d1b29;
+    --muted-foreground: #a6a8ba;
+    --accent: #1d1b29;
+    --accent-foreground: #f2f2f7;
+    /* Lighter than stock, so it keeps 4.5:1 on its own tint in a badge or a hovered button. */
+    --destructive: #ff8a8b;
     --border: oklch(1 0 0 / 10%);
     --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.704 0.14 182.503);
-    --chart-1: oklch(0.855 0.138 181.071);
-    --chart-2: oklch(0.777 0.152 181.912);
-    --chart-3: oklch(0.704 0.14 182.503);
-    --chart-4: oklch(0.6 0.118 184.704);
-    --chart-5: oklch(0.511 0.096 186.391);
-    --sidebar: oklch(0.175 0.007 210);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.777 0.152 181.912);
-    --sidebar-primary-foreground: oklch(0.277 0.046 192.524);
-    --sidebar-accent: oklch(0.265 0.008 210);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --ring: #6890d8;
+    --chart-1: #7b9cec;
+    --chart-2: #a68ff0;
+    --chart-3: #4fc4bc;
+    --chart-4: #e0a55a;
+    --chart-5: #9a9eb4;
+    --sidebar: #0e0d18;
+    --sidebar-foreground: #f2f2f7;
+    --sidebar-primary: #7b9cec;
+    --sidebar-primary-foreground: #0b0a14;
+    --sidebar-accent: #1d1b29;
+    --sidebar-accent-foreground: #f2f2f7;
     --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.704 0.14 182.503);
+    --sidebar-ring: #6890d8;
 }
 
 @layer base {
@@ -146,4 +152,18 @@
   body {
     @apply bg-background font-sans text-foreground antialiased;
     }
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+    }
+}
+
+/* The small label above a title, a number or a group of controls: monospace, spaced capitals. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }

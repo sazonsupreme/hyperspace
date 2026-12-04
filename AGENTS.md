@@ -28,7 +28,7 @@ The skills are linked into `.claude/skills/` and `.agents/skills/`, so Claude Co
 ## Rules that always apply
 
 - **Synthetic data only.** No real customer, company, product or policy data, and no real credentials, keys or endpoints, anywhere in the repo, in `.env`, or in a commit.
-- **White label.** No company names, logos, brand colours, fonts or design-system assets. Stock theme, invented names.
+- **White label.** No company names, logos, brand colours, fonts or design-system assets. The starter's own theme, invented names.
 - **No `sudo`, nothing installed system-wide.** Everything runs as a normal user from this folder.
 - **Permissive licences only.** After adding a dependency, run `pnpm licences`.
 - **Never edit generated files** (`packages/schema/src/generated/`, `apps/web/src/payload-types.ts`) or the component files in `packages/ui/src/components/`. Regenerate or re-fetch them.

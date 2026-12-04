@@ -9,6 +9,7 @@
 import { CORRELATION_HEADER, loggerOptions } from '@hyperspace/logger'
 import { buildSeed } from '@hyperspace/seed'
 import Fastify, { type FastifyInstance } from 'fastify'
+import { AudienceStore } from './audience'
 import { CatalogStore, Conflict } from './catalog'
 
 export const MODES = ['normal', 'slow', 'down', 'conflict', 'empty'] as const
@@ -25,7 +26,7 @@ export interface MocksOptions {
   now?: () => Date
 }
 
-const PARTNERS = ['catalog'] as const
+const PARTNERS = ['catalog', 'audience'] as const
 type Partner = (typeof PARTNERS)[number]
 
 export function buildMocks(options: MocksOptions = {}): FastifyInstance {
@@ -33,8 +34,9 @@ export function buildMocks(options: MocksOptions = {}): FastifyInstance {
   const slowMs = options.slowMs ?? 1500
   const app = Fastify({ logger: loggerOptions({ service: 'mocks', level: options.logLevel }), requestIdHeader: CORRELATION_HEADER })
 
-  const modes: Record<Partner, Mode> = { catalog: 'normal' }
+  const modes: Record<Partner, Mode> = { catalog: 'normal', audience: 'normal' }
   const catalog = new CatalogStore(buildSeed().catalogItems, options.now)
+  const audience = new AudienceStore(buildSeed().members)
 
   app.get('/health', async () => ({ ok: true, partners: PARTNERS, modes }))
 
@@ -60,6 +62,7 @@ export function buildMocks(options: MocksOptions = {}): FastifyInstance {
     if (!controlled(request.headers[CONTROL_HEADER])) return reply.code(403).send({ error: 'The control endpoint needs its header.' })
     for (const partner of PARTNERS) modes[partner] = 'normal'
     catalog.reset(buildSeed().catalogItems)
+    audience.reset(buildSeed().members)
     return { modes }
   })
 
@@ -91,6 +94,22 @@ export function buildMocks(options: MocksOptions = {}): FastifyInstance {
       }
     })
   }, { prefix: '/partners/catalog' })
+
+  // ---- the audience partner: read-only --------------------------------------
+  app.register(async (partner) => {
+    partner.addHook('preHandler', async (_request, reply) => {
+      const mode = modes.audience
+      if (mode === 'down') return reply.code(503).send({ error: 'The audience is down (mock mode).' })
+      if (mode === 'slow') await new Promise((resolve) => setTimeout(resolve, slowMs))
+    })
+
+    partner.get('/members', async () => ({ members: modes.audience === 'empty' ? [] : audience.list() }))
+
+    partner.get<{ Params: { id: string } }>('/members/:id', async (request, reply) => {
+      const member = modes.audience === 'empty' ? undefined : audience.get(request.params.id)
+      return member ?? reply.code(404).send({ error: 'No such member.' })
+    })
+  }, { prefix: '/partners/audience' })
 
   return app
 }

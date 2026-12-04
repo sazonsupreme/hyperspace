@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PermissionDenied } from '@/components/permission-denied'
 import { screenAccessForPath } from '@/data'
+import { PageHeader } from '@/modules/page-header'
 
 type Props = { params: Promise<{ screen: string[] }> }
 
@@ -25,7 +26,7 @@ export default async function ScreenPage({ params }: Props) {
 
   return (
     <>
-      <h1 className="text-lg font-semibold">{access.screen.label}</h1>
+      <PageHeader title={access.screen.label} />
       <Empty className="border" data-testid="not-built-yet">
         <EmptyHeader>
           <EmptyMedia variant="icon">
