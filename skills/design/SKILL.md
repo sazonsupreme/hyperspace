@@ -1,6 +1,6 @@
 ---
 name: design
-description: Build and change the visual side of a Hyperspace prototype with shadcn/ui - add a screen, add or use components, lay out pages, forms, tables and empty states, change the theme, and keep it accessible. Use when someone asks for a screen, page, layout, component, styling, theme or any UI work.
+description: Build and change the visual side of a Hyperspace prototype from its three levels - the full shadcn/ui component set, our modules made from those components, and pages made from modules. Add a screen or a module, lay out pages, forms, tables and empty states, change the theme, and keep it accessible. Use when someone asks for a screen, page, layout, module, component, styling, theme or any UI work.
 ---
 
 # Design in Hyperspace
@@ -17,20 +17,54 @@ Build from the largest piece that fits, and only drop a level when nothing there
 | **Module** | A cluster of components that does one thing, such as a table toolbar | `apps/web/src/modules/` | Reuse as it is. Change one only when every screen should change |
 | **Component** | One shadcn/ui part, such as a button | `packages/ui/src/components/` | Never edited by hand. Vary it through its props and the theme |
 
-Asked for a screen, look for a page like it first, then for the modules it needs, and write new markup from components only for what is left. Asked to restyle one element, go to the lowest level that owns it: a colour is the theme, a button's shape is a component prop, the order of a toolbar is its module.
+**The order to work in, every time:**
+
+1. **Page.** Is there a page like the one asked for? Copy it and change what goes in.
+2. **Modules.** Which modules in the list below cover parts of it? Use them as they are.
+3. **Components.** For what is left, compose components from the installed set below. All of shadcn/ui is already in the repo, so nothing needs downloading.
+4. **Promote.** If the cluster you just composed will be needed on a second screen, make it a module before you use it twice.
+
+Asked to restyle one element, go to the lowest level that owns it: a colour is the theme, a button's shape is a component prop, the order of a toolbar is its module.
 
 ## What you have
 
 | Piece | Where | Notes |
 | --- | --- | --- |
 | Modules | `apps/web/src/modules/` | Our own clusters of components. The list is below |
-| Components | `packages/ui/src/components/` | shadcn/ui, style `base-nova`, on Base UI primitives |
+| Components | `packages/ui/src/components/` | The full shadcn/ui set, 63 files, style `base-nova`, on Base UI primitives |
 | Theme | `packages/ui/src/styles/globals.css` | Tailwind CSS 4, design tokens as CSS variables, light and dark |
 | Icons | `lucide-react` | Import as `SomethingIcon`, always with `aria-hidden="true"` |
 | App shell | `apps/web/src/app/(app)/app/(shell)/layout.tsx` | Sidebar, breadcrumb, header. Screens render inside it |
 | Navigation | `apps/web/src/navigation/registry.ts` | One entry per screen |
 
-Installed components: alert, avatar, badge, breadcrumb, button, card, checkbox, collapsible, dialog, dropdown-menu, empty, field, input, label, select, separator, sheet, sidebar, skeleton, table, tabs, textarea, tooltip.
+## Components: the full set is installed
+
+Every component shadcn/ui publishes is in `packages/ui/src/components/`. Pick by the job:
+
+| Job | Components |
+| --- | --- |
+| Actions | button, button-group, toggle, toggle-group, dropdown-menu, context-menu, menubar |
+| Form inputs | field, label, input, input-group, input-otp, textarea, checkbox, radio-group, switch, slider, select, native-select, combobox, calendar |
+| Layout and grouping | card, item, separator, tabs, accordion, collapsible, resizable, scroll-area, aspect-ratio, carousel, sidebar |
+| Finding your way | breadcrumb, navigation-menu, pagination, command |
+| Overlays | dialog, alert-dialog, sheet, drawer, popover, hover-card, tooltip |
+| Feedback and status | alert, toast, progress, spinner, skeleton, empty, badge, marker |
+| Showing data | table, chart, avatar, kbd, code-block |
+| Conversation screens | message, message-scroller, bubble, attachment, questionnaire, trace |
+| App-wide | direction (right-to-left support) |
+
+Three entries on shadcn's list are recipes, not files:
+
+- **Data table:** use our `DataTable` module.
+- **Date picker:** compose `Popover` with `Calendar`.
+- **Typography:** Tailwind classes on plain elements, such as `text-lg font-semibold`.
+
+Things to know before reaching for a few of them:
+
+- `toast` needs its `Toaster` placed once in the app layout before any toast can show. It is not wired in yet.
+- `chart` draws with Recharts and `code-block` highlights with Shiki. Both are client components and add weight to the page, so use them where a screen needs them and nowhere else.
+- `code-block` goes with `@hyperspace/ui/hooks/use-highlighted-code` and `@hyperspace/ui/lib/highlighter`.
+- Only the components the shell, the sign-in screen and the modules already use have been through the browser and accessibility tests. Treat any other as untested until a screen with a browser test uses it.
 
 Import them from the shared package, never from the primitives underneath:
 
@@ -65,7 +99,7 @@ Make one when the same cluster of components is about to be written a second tim
 1. One file in `apps/web/src/modules/`, named for what it does (`stat-card.tsx`), exporting a component with the same name in capitals (`StatCard`).
 2. Props in, markup out. A module never fetches, never imports Payload or `@/data`, and holds no knowledge of one kind of record: the screen passes labels, values and addresses.
 3. Navigation is by address: take an `href`, or a function that builds one, and render a link. That keeps the state in the address and the module free of browser code. Add `'use client'` only for something that truly needs it, such as an open menu.
-4. Build it from components in `packages/ui`. If it needs one that is not there, add the component first.
+4. Build it from components in `packages/ui`. The full set is installed, so pick from the table above. Never restyle a component inside a module by copying its file: pass props and classes.
 5. Give its outer element `data-module="<file name>"`, so a test or a person can find it.
 6. Use it in a real screen, and cover that screen with a browser test that calls `expectAccessible(page)` in each of the module's states.
 
@@ -101,18 +135,22 @@ Three small changes. The sidebar, breadcrumb and permission-denied page follow f
 
 A registry entry with `built: false` and no route folder still works: it shows a "Not built yet" page, so the navigation can be reviewed before the screens exist.
 
-## Add a component
+## Keep the components current
 
-Use the shadcn CLI, from the UI package. Never write a component file by hand and never edit the primitives.
+The component files come from the shadcn CLI and are never written or edited by hand. That is what makes them safe to refresh.
+
+To pull in components shadcn has published since this set was downloaded:
 
 ```sh
 cd packages/ui
-pnpm exec shadcn add <component>
+pnpm exec shadcn add --all --yes
+cd ../..
+pnpm install
 ```
 
-It writes into `packages/ui/src/components/` and adds any dependency. It needs network access to the shadcn registry. Then run `pnpm install` at the repo root and commit the new file.
+It adds what is missing and skips files that already exist. It needs network access to the shadcn registry. Afterwards run `pnpm typecheck` and `pnpm licences`, add the new names to the table above, and commit the new files with `packages/ui/package.json` and `pnpm-lock.yaml`.
 
-Before adding one, check the installed list above. Compose what is there first.
+To take shadcn's newer version of one existing component, run `pnpm exec shadcn add <component> --overwrite`, read the diff, and run the browser tests before committing.
 
 ## How these components differ from most shadcn examples
 
@@ -138,7 +176,12 @@ When unsure, read the component's file in `packages/ui/src/components/` and an e
 | A form | `FieldGroup`, `Field`, `FieldLabel`, `Input`, with a server action and `useActionState` | `components/sign-in-form.tsx` |
 | An error on a form | `Alert variant="destructive" role="alert"` | `components/sign-in-form.tsx` |
 | A menu | `DropdownMenu` and its parts | `components/account-menu.tsx` |
-| A side panel or dialog | `Sheet` or `Dialog` | add as needed |
+| A side panel or dialog | `Sheet` for a panel, `Dialog` for a question, `AlertDialog` to confirm something that cannot be undone | compose as needed |
+| Choosing from a long list | `Combobox`, or `Command` inside a `Popover` | compose as needed |
+| Choosing a date | `Calendar` inside a `Popover` | compose as needed |
+| A short message after an action | `toast`, once its `Toaster` is in the layout | compose as needed |
+| A number over time | `chart` inside a `Card` | compose as needed |
+| Something still loading | `Skeleton` for a known shape, `Spinner` for a short wait, `Progress` when the amount done is known | `modules/table-states.tsx` |
 
 Layout rules the shell already follows:
 
