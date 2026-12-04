@@ -12,6 +12,7 @@ test.describe('signing in', () => {
   test('a wrong password and an unknown address get the same answer', async ({ page }) => {
     await submitSignIn(page, emailOf('editor'), 'not-the-password')
     const wrongPassword = await formError(page).innerText()
+    await expectAccessible(page)
     await submitSignIn(page, 'nobody@example.test', 'not-the-password')
     expect(await formError(page).innerText()).toBe(wrongPassword)
     await expect(page).toHaveURL(/\/app\/sign-in$/)
@@ -50,9 +51,9 @@ test.describe('what each role sees', () => {
 
 test.describe('screens', () => {
   test('a screen with no page yet says so, and says what the role will be able to do', async ({ page }) => {
-    await signIn(page, 'viewer')
-    await page.locator('[data-nav="items"]').click()
-    await expect(page).toHaveURL(/\/app\/items$/)
+    await signIn(page, 'editor')
+    await page.locator('[data-nav="review-queue"]').click()
+    await expect(page).toHaveURL(/\/app\/review$/)
     await expect(page.getByTestId('not-built-yet')).toContainText('Your role will be able to read it.')
     await expectAccessible(page)
   })

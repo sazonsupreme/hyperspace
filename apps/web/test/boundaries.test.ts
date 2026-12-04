@@ -2,7 +2,7 @@
  * Boundaries the code is meant to keep, checked by reading the source.
  *
  *   1. Only the data module talks to Payload or the repository's server code.
- *      Screens and components go through it, so access control is never skipped.
+ *      Screens, components and modules go through it, so access control is never skipped.
  *   2. Every page under the shell starts with the gate.
  *   3. Screens import UI from the shared package, never the primitives under it.
  */
@@ -22,7 +22,7 @@ function walk(dir: string, out: string[] = []): string[] {
 }
 
 const files = walk(src).map((path) => ({ path: relative(src, path).replace(/\\/g, '/'), text: readFileSync(path, 'utf8') }))
-const appFiles = files.filter((f) => f.path.startsWith('app/(app)/') || f.path.startsWith('components/'))
+const appFiles = files.filter((f) => f.path.startsWith('app/(app)/') || f.path.startsWith('components/') || f.path.startsWith('modules/'))
 const imports = (text: string) => [...text.matchAll(/from\s+['"]([^'"]+)['"]/g)].map((m) => m[1]!)
 
 describe('the data module is the one door to Payload', () => {

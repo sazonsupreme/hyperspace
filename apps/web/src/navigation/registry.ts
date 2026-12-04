@@ -38,7 +38,7 @@ export const GROUP_ORDER: NavGroup[] = ['home', 'workspace', 'review', 'settings
 /** The starter's example screens. Replace everything but Home with the prototype's own. */
 export const SCREENS: Screen[] = [
   { id: 'home', label: 'Home', group: 'home', path: '', icon: HouseIcon, built: true },
-  { id: 'items', label: 'Items', group: 'workspace', path: 'items', icon: LayoutListIcon, built: false },
+  { id: 'items', label: 'Items', group: 'workspace', path: 'items', icon: LayoutListIcon, built: true },
   { id: 'review-queue', label: 'Review queue', group: 'review', path: 'review', icon: ClipboardCheckIcon, built: false },
   { id: 'preferences', label: 'Preferences', group: 'settings', path: 'settings', icon: SettingsIcon, built: false },
 ]
