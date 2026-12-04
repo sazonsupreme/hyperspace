@@ -5,173 +5,121 @@ description: Build and change the visual side of a Hyperspace prototype from its
 
 # Design in Hyperspace
 
-Every screen is built from one shared component package, on the shadcn/ui system, with the starter's own look on top. The goal is screens that look finished on day one without anyone making design decisions from scratch.
+This skill is written to be followed step by step. Do not skim it and work from memory of other projects: this repo differs from most examples in ways that are listed below. When a step names a file, open that file before you write code.
 
-## Three levels: components, modules, pages
+## 1. Rules that are never broken
 
-Build from the largest piece that fits, and only drop a level when nothing there does.
+Read these first. Each one has caused a real failure when ignored.
 
-| Level | What it is | Where | How much to change |
-| --- | --- | --- | --- |
-| **Page** | A whole screen: modules arranged for one job | `apps/web/src/app/(app)/app/(shell)/<path>/page.tsx` | The arrangement is the template. Keep it, change what goes in |
-| **Module** | A cluster of components that does one thing, such as a table toolbar | `apps/web/src/modules/` | Reuse as it is. Change one only when every screen should change |
-| **Component** | One shadcn/ui part, such as a button | `packages/ui/src/components/` | Never edited by hand. Vary it through its props and the theme |
+1. **Never guess a prop.** Before you use a module, read its entry in `references/module-props.md`. Before you use a component, open its file in `packages/ui/src/components/`. Use only the props you find there.
+2. **Never edit a file in `packages/ui/src/components/`.** Those files come from a download and are replaced on refresh. To change how a component looks in one place, pass it `className` or a prop.
+3. **Never fetch data in a module or a component.** Only a page (`page.tsx`) calls the data functions in `apps/web/src/data/`. A module is given its data as props. A test fails otherwise.
+4. **Every page under the shell starts with the access gate** (section 5, step 3). A test fails otherwise.
+5. **Never write a colour as a hex code, `rgb()`, or a Tailwind palette colour** such as `bg-blue-600` or `text-gray-500`. Use only the theme's colour classes (section 9).
+6. **Never build a class name from pieces.** Write `className="text-sm font-medium"`, never `` className={`text-${size}`} ``. Tailwind only sees whole class names written out in the source.
+7. **Never add a dependency** (`pnpm add ...`) without asking the person first.
+8. **Never delete, skip or weaken a test to make it pass.** Fix the code. If you cannot, stop and report (section 13).
+9. **Never use a company's name, logo, brand colours or fonts.** Every name on screen is invented. All data is synthetic.
+10. **Never say a change is done until section 12 has passed**, and say exactly what you ran.
 
-**The order to work in, every time:**
+## 2. Words used in this skill
 
-1. **Page.** Is there a page like the one asked for? Copy it and change what goes in.
-2. **Modules.** Which modules in the list below cover parts of it? Use them as they are.
-3. **Components.** For what is left, compose components from the installed set below. All of shadcn/ui is already in the repo, so nothing needs downloading.
-4. **Promote.** If the cluster you just composed will be needed on a second screen, make it a module before you use it twice.
-
-Asked to restyle one element, go to the lowest level that owns it: a colour is the theme, a button's shape is a component prop, the order of a toolbar is its module.
-
-## Handling a design request
-
-1. **Place it.** Say which level the request touches: the theme, a component prop, a module, or a page's arrangement. A change to a module or the theme shows on every screen that uses it, so say that before making it.
-2. **Name the pieces.** Before building, list the page template, the modules and the components you will use, and which modules are new. Take names from the catalogue (below) so nothing is built twice.
-3. **Build the smallest change** that answers the request, then rebuild.
-4. **Show it.** Give the person screenshots at laptop width in light and dark, or the address to open. Say what you changed and what you left alone.
-5. **Take feedback one change at a time**, at the level it belongs to. "Make this table denser" is the module; "make everything denser" is the theme.
-
-## What you have
-
-| Piece | Where | Notes |
-| --- | --- | --- |
-| Modules | `apps/web/src/modules/` | Our own clusters of components. The built ones are listed below; the full planned set is in `references/module-catalogue.md` |
-| Components | `packages/ui/src/components/` | The full shadcn/ui set, 63 files, style `base-nova`, on Base UI primitives |
-| Theme | `packages/ui/src/styles/globals.css` | Tailwind CSS 4, design tokens as CSS variables, light and dark |
-| Icons | `lucide-react` | Import as `SomethingIcon`, always with `aria-hidden="true"` |
-| App shell | `apps/web/src/app/(app)/app/(shell)/layout.tsx` | Sidebar, breadcrumb, header. Screens render inside it |
-| Navigation | `apps/web/src/navigation/registry.ts` | One entry per screen |
-
-## Components: the full set is installed
-
-Every component shadcn/ui publishes is in `packages/ui/src/components/`. Pick by the job:
-
-| Job | Components |
+| Word | Meaning |
 | --- | --- |
-| Actions | button, button-group, toggle, toggle-group, dropdown-menu, context-menu, menubar |
-| Form inputs | field, label, input, input-group, input-otp, textarea, checkbox, radio-group, switch, slider, select, native-select, combobox, calendar |
-| Layout and grouping | card, item, separator, tabs, accordion, collapsible, resizable, scroll-area, aspect-ratio, carousel, sidebar |
-| Finding your way | breadcrumb, navigation-menu, pagination, command |
-| Overlays | dialog, alert-dialog, sheet, drawer, popover, hover-card, tooltip |
-| Feedback and status | alert, toast, progress, spinner, skeleton, empty, badge, marker |
-| Showing data | table, chart, avatar, kbd, code-block |
-| Conversation screens | message, message-scroller, bubble, attachment, questionnaire, trace |
-| App-wide | direction (right-to-left support) |
+| The address | The page's URL including its query string, such as `/app/members?segment=new&page=2` |
+| Page | A file named `page.tsx`. One screen |
+| Screen | The same thing as a page, seen by a person |
+| Module | Our own building block in `apps/web/src/modules/`, made of components. Such as a table toolbar |
+| Component | One shadcn/ui part in `packages/ui/src/components/`. Such as a button |
+| The shell | The frame around every screen: sidebar, breadcrumb, header. `apps/web/src/app/(app)/app/(shell)/layout.tsx` |
+| The gate | The first two lines of every page, which check that the signed-in role may see it |
+| The registry | `apps/web/src/navigation/registry.ts`: the list of every screen |
+| Eyebrow | The small label in spaced capital letters above a title, a number or a group of controls |
+| Tone | What a status means: `positive`, `neutral`, `info` or `negative`. The look follows from it |
+| Server component | Code that runs on the server only. The default. Pages are server components |
+| Client component | A file whose first line is `'use client'`. It runs in the browser, and is needed for clicks that change something on screen without a new address |
 
-Three entries on shadcn's list are recipes, not files:
+## 3. Find your task
 
-- **Data table:** use our `DataTable` module.
-- **Date picker:** compose `Popover` with `Calendar`.
-- **Typography:** Tailwind classes on plain elements, such as `text-lg font-semibold`.
+| The person asked for | Do this |
+| --- | --- |
+| A new screen | Section 5 |
+| A change to an existing screen | Section 6 |
+| A new reusable piece, or the same cluster of components is about to be written a second time | Section 7 |
+| A change to colours, fonts or corner radius everywhere | Section 10 |
+| "What could we build?" or "what does a dashboard need?" | Read `references/module-catalogue.md` and answer from it |
+| Something that needs data that does not exist yet | Stop. Use the `/data` skill first, then come back |
+| Something not on this list, or you cannot tell which screen is meant | Ask the person (section 13) |
 
-Things to know before reaching for a few of them:
+## 4. How the pieces fit: three levels
 
-- `toast` is wired in: the `Toaster` is in the app's root layout. From client code, `import { toast } from '@hyperspace/ui/components/toast'` and call `toast.add({ type: 'success', title: '...' })`.
-- `chart` draws with Recharts and `code-block` highlights with Shiki. Both are client components and add weight to the page, so use them where a screen needs them and nowhere else. For a chart, start from `BarChartCard` or `LineChartCard`.
-- `code-block` goes with `@hyperspace/ui/hooks/use-highlighted-code` and `@hyperspace/ui/lib/highlighter`.
-- Only the components the shell, the sign-in screen and the modules already use have been through the browser and accessibility tests. Treat any other as untested until a screen with a browser test uses it.
-
-Import them from the shared package, never from the primitives underneath:
-
-```tsx
-import { Button } from '@hyperspace/ui/components/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@hyperspace/ui/components/card'
-import { cn } from '@hyperspace/ui/lib/utils'
-```
-
-## Modules you can use today
-
-Import each from `@/modules/<file>`. Every one takes plain data as props and fetches nothing itself.
-
-| Module | File | What it gives you |
+| Level | Where | What you may do |
 | --- | --- | --- |
-| Page header | `page-header` | `PageHeader`: a small label, the title, a one-line description, and a slot for the page's main actions |
-| Record header | `record-header` | `RecordHeader`: a way back, the record's title and status, a line of identifying facts, and its actions |
-| Callout | `callout` | `Callout`: a boxed note for something a person should know |
-| Stat card and stat row | `stat-card`, `stat-row` | `StatCard`: one number with its label and a line of context. `StatRow`: two to four of them across the top of a page |
-| Dashboard grid | `dashboard-grid` | `DashboardGrid`: cards two across. `DashboardWide`: a card that takes the full width |
-| Dashboard filters | `dashboard-filters` | `DashboardFilters`: groups of linked choices that drive every card on a page, such as a segment and what to break the numbers down by |
-| Insight toggles | `insight-toggles` | `InsightToggles`: a row of switches that turn parts of a page on and off. What is off is kept in the address |
-| Bar chart card | `bar-chart-card` | `BarChartCard`: one measure compared across a few categories |
-| Line chart card | `line-chart-card` | `LineChartCard`: one measure over time |
-| Ranked list | `ranked-list` | `RankedList`: a few items in order, each with a bar, a value and a line of meaning |
-| Activity feed | `activity-feed` | `ActivityFeed`: what happened, newest first. One line per event: who did what, where, and when |
-| Suggested prompts | `suggested-prompts` | `SuggestedPrompts`: a few ready-made questions to start from. Each is a link to the view that answers it |
-| Model filters | `model-filters` | `ModelFilters`: put models to work as filters. Each model's score is held to a level, any number can be on at once, and the set in use lives in the address |
-| Query statement | `query-statement` | `QueryStatement`: the query a screen has formed, written out for reading, with a line of facts about how it ran |
-| Description list | `description-list` | `DescriptionList`: the facts about one record, as label and value pairs |
-| Table toolbar | `table-toolbar` | `TableToolbar`: a search box, a row of quick filters, a switch between views, and a count of what matched |
-| Data table | `data-table` | `DataTable`: rows and columns from a list of column definitions. Give it `selection` for tick boxes |
-| Sortable header | `sortable-header` | `SortableHeader`: a column heading that sorts. `DataTable` uses it for any column with a `sortHref` |
-| Row selection | `row-selection` | `SelectionProvider` around a table and its bulk bar; `useSelection()` in any client code under it |
-| Bulk action bar | `bulk-action-bar` | `BulkActionBar`: appears when rows are ticked and holds actions for all of them. `CopySelected`: a safe first action that copies one value per row and confirms with a toast |
-| Row actions | `row-actions` | `RowActions`: the three-dot menu on a row. Each action is a link |
-| Card grid | `card-grid` | `CardGrid`: the same records as cards. The screen says how to draw one |
-| Status badge | `status-badge` | `StatusBadge`: one look per tone (`positive`, `neutral`, `info`, `negative`), so a status looks the same everywhere |
-| Pagination bar | `pagination-bar` | `PaginationBar`: "Showing 1 to 10 of 48", previous and next, and a choice of rows per page |
-| Table states | `table-states` | `TableEmpty` (nothing exists yet), `NoResults` (nothing matched), `TableError` (could not be fetched), `TableSkeleton` (loading) |
+| **Page** | `apps/web/src/app/(app)/app/(shell)/<path>/page.tsx` | Copy an existing one and change what goes in |
+| **Module** | `apps/web/src/modules/<id>.tsx` | Use as it is. Change one only when every screen that uses it should change |
+| **Component** | `packages/ui/src/components/<name>.tsx` | Use as it is. Never edit |
 
-The helpers in `apps/web/src/list-query.ts` go with them: `first`, `matches`, `compareBy`, `paginate` and `hrefWith`. They keep a list's search, filter, sort and page in the address, so a view can be linked to and reloaded.
+Always work in this order. Do not skip a step.
 
-**Pages to copy.** Each reads the address, fetches through `@/data`, and hands the result to modules. All are under `apps/web/src/app/(app)/app/(shell)/`:
+1. **Page.** Find the sample page closest to what was asked (the table in section 5). Copy it.
+2. **Modules.** For each part of the screen, find a module in section 8 that does it. Use it.
+3. **Components.** Only for a part no module covers, compose components (section 8).
+4. **Promote.** If you wrote the same cluster of components twice, make it a module (section 7).
 
-| For | Copy | What it shows |
+To restyle one thing, change the lowest level that owns it. A colour belongs to the theme. A button's size belongs to a component prop. The order of a toolbar belongs to its module.
+
+## 5. Add a screen
+
+### What this project runs on
+
+Next.js 16 (App Router), React 19, TypeScript in strict mode, Tailwind CSS 4, shadcn/ui built on **Base UI** (not Radix). Four things differ from most examples you have seen:
+
+- `params` and `searchParams` are promises. Write `await searchParams`.
+- Reading from a list by index can give `undefined`. Write `rows[0]?.name`, or check first.
+- A type import must say so: `import type { Metadata } from 'next'`, or `import { cn, type Foo } from '...'`.
+- There is no `tailwind.config` file. The theme is CSS variables in `packages/ui/src/styles/globals.css`.
+
+### The sample pages
+
+All are under `apps/web/src/app/(app)/app/(shell)/`. Pick the closest and copy the whole file.
+
+| You need | Copy this file | Address to see it |
 | --- | --- | --- |
-| A plain list | `items/page.tsx` | Search, filters, sorting, pages, rows per page. It has no place in the sidebar: open it at `/app/items` |
-| A full list | `members/(list)/page.tsx` | The same, plus row selection, a bulk action, row actions, and a table or cards view |
-| A dashboard | `insights/page.tsx` | Filters, insight switches, a stat row, two bar charts, a line chart and a ranked list |
-| An activity view | `activity/page.tsx` | A period and a segment, switches for the kinds of event, a stat row, two charts, and a paged feed |
-| A query workbench | `explore/page.tsx` | A large set of rows questioned from the screen: suggested questions, a builder, model filters, the query written out, the answer as a chart and a table, and sample rows |
-| One record | `members/[id]/page.tsx` | A record header, switches for its parts, a stat row, a ranked list and a description list |
-| A landing screen | `page.tsx` (Home) | A callout, a stat row and a card for each screen the role can reach |
+| A plain list | `items/page.tsx` | `/app/items` (not in the sidebar) |
+| A list with row selection, a bulk action, a row menu, and a table or cards view | `members/(list)/page.tsx` | `/app/members` |
+| A dashboard with switches | `insights/page.tsx` | `/app/insights` |
+| An activity view with a feed | `activity/page.tsx` | `/app/activity` |
+| A query workbench over a large data set | `explore/page.tsx` | `/app/explore` |
+| One record | `members/[id]/page.tsx` | `/app/members/member-0001-SYNTHETIC` |
+| A landing screen | `page.tsx` | `/app` |
 
-A new screen is one of those files with its own columns, labels and data function. Where the data comes from, and what the page does when it is empty or fails, is the `/data` skill's recipe 7.
+### Steps
 
-## Patterns the sample pages set
+1. **Pick the three names.** They must agree with each other everywhere:
+   - `id`: lower case with hyphens, such as `reports`. Used in the registry and in the gate.
+   - `path`: the last part of the address, such as `reports`. It is also the folder name.
+   - `label`: what the sidebar shows, such as `Reports`.
 
-- **Whatever a person chose is in the address.** Search, filter, sort, page, rows per page, the view, the segment, and which insights are switched off. A view can then be linked to, reloaded and sent to someone else. Use `hrefWith` to build each link, and leave defaults out so the plain view has a plain address.
-- **Switches that show and hide.** `InsightToggles` takes, for each switch, the address of the same page with that one flipped. The helpers `hiddenFrom` and `toggled` in `apps/web/src/insights.ts` keep the `hide=a,b` list tidy.
-- **Selection is the exception.** Ticked rows are a passing thing, so they live in `SelectionProvider`, not the address. They are kept while a person searches, sorts and pages.
-- **A chart is never the only way to the numbers.** `BarChartCard` and `LineChartCard` hide the drawing from screen readers and give the same rows as a table only they meet. A new chart module does the same: `aria-hidden` on the chart, `accessibilityLayer={false}` on the Recharts element, and an `sr-only` table.
-- **Work the numbers out in a pure helper, not in the page.** `apps/web/src/insights.ts` turns records into rows for a chart or a list, and has its own unit test.
-- **A question is a set of choices.** The query workbench forms its question from a few link groups (what to count, how to split it, the period, the segment) and the model filters. `DashboardFilters` is the builder; no free-text box pretends to understand a sentence. `SuggestedPrompts` are ready-made sets of the same choices.
-- **Large data stays where it lives.** A screen over many rows sends a query and draws the answer. It shows how many rows were scanned and matched, and at most a page of sample rows. See the `/data` skill's recipe 7.
-- **A screen can exist without a place in the sidebar.** Give its registry entry `inNav: false`. It keeps its address and its permissions. The sidebar shows a group only when it has a screen to show.
-- **A page that can answer "not found" must not sit under a `loading.tsx`.** A loading file starts the answer early, so the status is already 200. Put the list and its loading file in a route group, as `members/(list)/` does, and leave the record page beside it.
+2. **Register it.** In `apps/web/src/navigation/registry.ts`, add one line to `SCREENS`, next to the other screens of its group:
 
-## The module catalogue
+   ```ts
+   { id: 'reports', label: 'Reports', group: 'insights', path: 'reports', icon: FileTextIcon, built: true },
+   ```
 
-`references/module-catalogue.md`, beside this file, is the planned set: 154 modules in 14 categories and 26 page templates, each with an ID, what it does, the components it is built from, the pages that use it, a priority and a status. Read it when:
+   - `group` must be one of the four that exist: `home`, `insights`, `workspace`, `settings`. The group decides who sees the screen:
 
-- a request needs a module that is not built yet. Use the catalogue's ID and description, so the same thing is never built twice under two names;
-- asked for a whole screen. Find its page template and build the modules it lists, P0 first;
-- asked what could be built next, or what a kind of screen needs.
+     | Group | admin | editor | reviewer | viewer |
+     | --- | --- | --- | --- | --- |
+     | `home` | act | act | act | act |
+     | `insights` | act | act | read | read |
+     | `workspace` | act | act | read | read |
+     | `settings` | act | hidden | hidden | hidden |
 
-If the request is for something the catalogue does not have, add a row for it in the right category before building.
+     `act` means the role can change things there. `read` means it can only look. `hidden` means it sees a "no access" page. Do not add a new group unless the person asks for one; if they do, ask them what each role should get.
+   - `icon` comes from `lucide-react`, and its name ends in `Icon`. Add it to the import at the top of the same file. If the type-check says the icon does not exist, choose another.
+   - To keep a screen out of the sidebar but reachable by its address, add `inNav: false`.
 
-## Add a module
-
-Make one when the same cluster of components is about to be written a second time, or when a screen needs a piece that other screens will need too.
-
-1. One file in `apps/web/src/modules/`, named with its ID from the catalogue (`stat-card.tsx`), exporting a component with the same name in capitals (`StatCard`).
-2. Props in, markup out. A module never fetches, never imports Payload or `@/data`, and holds no knowledge of one kind of record: the screen passes labels, values and addresses.
-3. Navigation is by address: take an `href`, or a function that builds one, and render a link. That keeps the state in the address and the module free of browser code. Add `'use client'` only for something that truly needs it, such as an open menu.
-4. Build it from components in `packages/ui`. The full set is installed, so pick from the table above. Never restyle a component inside a module by copying its file: pass props and classes.
-5. Give its outer element `data-module="<file name>"`, so a test or a person can find it.
-6. Use it in a real screen, and cover that screen with a browser test that calls `expectAccessible(page)` in each of the module's states.
-7. Add it to the "Modules you can use today" table above, and set its status to `Done` in the catalogue, in the same commit.
-
-Modules are our own arrangements of the open-source components. shadcn's own open-source blocks are a fair starting point for an arrangement. Never copy a paid or licensed block, template or kit from another site into this repo, in whole or reworked: build the module from the components instead.
-
-## Add a screen
-
-Three small changes. The sidebar, breadcrumb and permission-denied page follow from them.
-
-1. **Register it** in `apps/web/src/navigation/registry.ts`: add an entry to `SCREENS` with an `id`, `label`, `group`, `path`, an icon, and `built: true`.
-2. **Add its route folder** at `apps/web/src/app/(app)/app/(shell)/<path>/page.tsx`:
+3. **Create the page.** Make the file `apps/web/src/app/(app)/app/(shell)/<path>/page.tsx`. Start from the sample you picked. The first lines of the function are always the gate, with **your screen's `id`**:
 
    ```tsx
    import type { Metadata } from 'next'
@@ -181,134 +129,396 @@ Three small changes. The sidebar, breadcrumb and permission-denied page follow f
 
    export const metadata: Metadata = { title: 'Reports' }
 
-   export default async function ReportsPage() {
+   type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
+
+   export default async function ReportsPage({ searchParams }: Props) {
      const access = await screenAccess('reports')
      if (!access.allowed) return <PermissionDenied screen={access.screen.label} />
+     const params = await searchParams
 
      return (
        <>
-         <PageHeader title="Reports" description="One line on what this screen is for." />
-         {/* modules, then components for what is left */}
+         <PageHeader eyebrow="Insights" title="Reports" description="One line on what this screen is for." />
+         {/* modules first, then components for what no module covers */}
        </>
      )
    }
    ```
 
-   Every page under the shell starts with that gate. A test fails if one does not.
-3. **Decide who sees it** in `packages/repository/src/permissions.ts`. The screen's `group` sets its level per role: `act`, `read` or `hidden`. `access.level` tells the page which one applies, so show edit controls only when it is `act`.
+   - The page returns a fragment (`<>...</>`). Do not wrap it in a `<div>` or `<main>`: the shell already lays its children out in a column with even gaps.
+   - The title comes from `PageHeader`. Never write your own `<h1>`.
+   - `access.level` is `'act'` or `'read'`. Show a control that changes something only when it is `'act'`.
 
-A registry entry with `built: false` and no route folder still works: it shows a "Not built yet" page, so the navigation can be reviewed before the screens exist.
+4. **Get the data.** Call one data function from `apps/web/src/data/` at the top of the page, then handle every answer it can give. Copy this shape from the sample page:
 
-## Keep the components current
+   | The data function returned | Show |
+   | --- | --- |
+   | `ok: false` | `TableError` |
+   | `ok: true`, and no records at all | `TableEmpty` |
+   | Records, and none match the search or filter | `NoResults` |
+   | Records | The screen |
 
-The component files come from the shadcn CLI and are never written or edited by hand. That is what makes them safe to refresh.
+   If no data function gives what the screen needs, stop and use the `/data` skill (its recipe 7 covers handing data to a screen). Do not write `fetch` in a page, and do not make up data inside the page.
 
-To pull in components shadcn has published since this set was downloaded:
+   Two more rules for data on a screen:
+   - **Counting and averaging go in a helper file, not in the page.** A helper is a plain `.ts` file of functions beside the others in `apps/web/src/`, with a unit test in `apps/web/test/`. `apps/web/src/insights.ts` and its test are the example.
+   - **A large set of rows is never fetched.** The page sends a question and draws the answer, as `activity/page.tsx` and `explore/page.tsx` do with `runActivityQuery`. Show how many rows were looked at and how many matched.
 
-```sh
-cd packages/ui
-pnpm exec shadcn add --all --yes
-cd ../..
-pnpm install
+5. **Keep what the person chose in the address** (section 6 shows how).
+
+6. **Update the sidebar tests.** A screen in the sidebar changes what three tests expect. In `tests/e2e/specs/shell.spec.ts`, add your `id` to each `navIds` list for the roles that can see it, in sidebar order, and to the list in the test named "every registry route lands on itself".
+
+7. **Write a browser test** for the screen (section 12 has a template).
+
+8. **Check your work** (section 12).
+
+A screen with `built: false` and no folder still works: it shows a "Not built yet" page. Use that to agree the navigation before building.
+
+## 6. Change an existing screen, and keep choices in the address
+
+1. Open the page file and read all of it before changing anything.
+2. Decide which level owns the change (section 4). If it is a module or the theme, the change shows on every screen that uses it: tell the person before you make it.
+3. Make the smallest change that does what was asked.
+4. If the page's test expects the old behaviour, update the test in the same change. Never delete the test.
+5. Check your work (section 12).
+
+### Choices live in the address
+
+Search text, a filter, the sort, the page number, a view, and which parts are switched off are all kept in the query string. A person can then reload, go back, and send the link to someone. Do not hold these in React state.
+
+The helpers are in `apps/web/src/list-query.ts`. This is the whole pattern:
+
+```tsx
+import { first, hrefWith } from '@/list-query'
+
+const STATUSES = ['active', 'draft', 'retired'] as const
+
+// 1. Read. `first` takes the first value when a parameter repeats. Anything unknown falls back to the default.
+const params = await searchParams
+const status = STATUSES.find((value) => value === first(params.status))   // undefined means "all"
+const q = (first(params.q) ?? '').trim()
+
+// 2. Say what the address carries now. Leave a default out, so the plain view has a plain address.
+const base = '/app/reports'
+const current = { q: q || undefined, status }
+
+// 3. Build a link by naming only what changes. `undefined` removes a parameter.
+hrefWith(base, current, { status: 'draft' })      // "/app/reports?status=draft" (keeps q if there is one)
+hrefWith(base, current, { status: undefined })    // back to all statuses
 ```
 
-It adds what is missing and skips files that already exist. It needs network access to the shadcn registry. Afterwards run `pnpm typecheck` and `pnpm licences`, add the new names to the table above, and commit the new files with `packages/ui/package.json` and `pnpm-lock.yaml`.
+- A choice is a **link** built with `hrefWith`, drawn with `Button` and `render={<Link href={...} />}`. `DashboardFilters`, `TableToolbar` and `PaginationBar` do this for you: give them the `href` for each option.
+- A switch that shows or hides a part of the page uses the `InsightToggles` module. The list of what is off is one parameter, such as `hide=signals,details`. The helpers `hiddenFrom` and `toggled` in `apps/web/src/insights.ts` read and change that list. Copy their use from `insights/page.tsx`.
+- Ticked rows in a table are the one exception. They are kept by `SelectionProvider`, not the address.
 
-To take shadcn's newer version of one existing component, run `pnpm exec shadcn add <component> --overwrite`, read the diff, and run the browser tests before committing.
+## 7. Add a module
 
-## How these components differ from most shadcn examples
+Make one when a screen needs a piece that a second screen will also need.
 
-They are built on **Base UI**, not Radix. Most examples online assume Radix, so translate as you copy:
+1. **Look it up.** Find it in `references/module-catalogue.md`. Use the catalogue's ID as the file name. If it is not there, add a row for it in the right category first.
+2. **Create one file**, `apps/web/src/modules/<id>.tsx`. It exports a component whose name is the ID in capitals without hyphens: `stat-card.tsx` exports `StatCard`.
+3. **Props in, markup out.** The module knows nothing about one kind of record. The page passes it labels, values and addresses. It never imports from `@/data`, `@/app` or Payload.
+4. **Navigation is a link.** Take an `href` and render `<Link href={href}>`. Do not use `useRouter` unless the control is a real switch or checkbox.
+5. **Server or client?** Leave it a server component unless it needs a click to change something on screen without a new address (an open menu, a switch, a ticked box, a chart). Only then put `'use client'` on the first line. A client module can be given text, numbers, lists, plain objects and JSX. It can **not** be given a function. If the page must say how to draw something, keep the module a server component, or take JSX as a prop.
+6. **Build it from components** (section 8). Give its outermost element `data-module="<id>"`.
+7. **Use it on a real screen**, and add it to that screen's browser test, with `expectAccessible(page)`.
+8. **Update the three lists**, in the same change:
+   - run `node skills/design/scripts/module-props.mjs` (it rewrites `references/module-props.md`);
+   - add a row to the table in section 8 of this file;
+   - set its status to `Done` in `references/module-catalogue.md`.
 
-| In Radix-style examples | Here |
+Modules are our own arrangements of open-source components. Never copy a paid or licensed block, template or kit from another website into this repo, in whole or reworked.
+
+## 8. What you can build with
+
+### Modules
+
+Import each from `@/modules/<file>`. **The exact props are in `references/module-props.md`. Read the entry before using a module.**
+
+| Need | Module (file) |
+| --- | --- |
+| The title of a page | `PageHeader` (`page-header`) |
+| The title of one record, with a way back | `RecordHeader` (`record-header`) |
+| A boxed note | `Callout` (`callout`) |
+| Headline numbers | `StatRow` (`stat-row`), made of `StatCard` (`stat-card`) |
+| Cards two across | `DashboardGrid`, `DashboardWide` (`dashboard-grid`) |
+| Groups of choices that drive a page | `DashboardFilters` (`dashboard-filters`) |
+| Switches that show and hide parts of a page | `InsightToggles` (`insight-toggles`) |
+| A measure compared across categories | `BarChartCard` (`bar-chart-card`) |
+| A measure over time | `LineChartCard` (`line-chart-card`) |
+| A few items in order, each with a bar | `RankedList` (`ranked-list`) |
+| What happened, newest first | `ActivityFeed` (`activity-feed`) |
+| Ready-made questions to start from | `SuggestedPrompts` (`suggested-prompts`) |
+| Models used as filters, each held to a score | `ModelFilters` (`model-filters`) |
+| A query written out for reading | `QueryStatement` (`query-statement`) |
+| Facts about one record | `DescriptionList` (`description-list`) |
+| Search, quick filters, a view switch, a count | `TableToolbar` (`table-toolbar`) |
+| Rows and columns | `DataTable` (`data-table`) |
+| Tick boxes on rows | `SelectionProvider` (`row-selection`), with `selection` on `DataTable` |
+| Actions for ticked rows | `BulkActionBar`, `CopySelected` (`bulk-action-bar`) |
+| A three-dot menu on a row | `RowActions` (`row-actions`) |
+| The same records as cards | `CardGrid` (`card-grid`) |
+| A status | `StatusBadge` (`status-badge`) |
+| Previous, next, rows per page | `PaginationBar` (`pagination-bar`) |
+| Nothing yet, nothing matched, failed, loading | `TableEmpty`, `NoResults`, `TableError`, `TableSkeleton` (`table-states`) |
+
+A status needs a label and a tone. The page decides them, in one table near the top of the file:
+
+```tsx
+const STATUS: Record<CatalogItem['status'], { label: string; tone: Tone }> = {
+  active: { label: 'Active', tone: 'positive' },
+  draft: { label: 'Draft', tone: 'neutral' },
+  retired: { label: 'Retired', tone: 'info' },
+}
+// then: <StatusBadge {...STATUS[item.status]} />
+```
+
+### Components
+
+All 63 shadcn/ui components are already in `packages/ui/src/components/`. Nothing needs downloading. Do not run `shadcn add`.
+
+| Job | Components (file names) |
+| --- | --- |
+| Actions | button, button-group, toggle, toggle-group, dropdown-menu, context-menu, menubar |
+| Form inputs | field, label, input, input-group, input-otp, textarea, checkbox, radio-group, switch, slider, select, native-select, combobox, calendar |
+| Layout and grouping | card, item, separator, tabs, accordion, collapsible, resizable, scroll-area, aspect-ratio, carousel, sidebar |
+| Finding your way | breadcrumb, navigation-menu, pagination, command |
+| Overlays | dialog, alert-dialog, sheet, drawer, popover, hover-card, tooltip |
+| Feedback and status | alert, toast, progress, spinner, skeleton, empty, badge, marker |
+| Showing data | table, chart, avatar, kbd, code-block |
+| Conversation screens | message, message-scroller, bubble, attachment, questionnaire, trace |
+
+**Import one component file at a time, by its path.** There is no single entry point:
+
+```tsx
+import { Button } from '@hyperspace/ui/components/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@hyperspace/ui/components/card'
+import { cn } from '@hyperspace/ui/lib/utils'
+// Wrong: import { Button } from '@hyperspace/ui'
+// Wrong: import { Button } from '@/components/ui/button'
+```
+
+`@/` means `apps/web/src/`. Icons come from `lucide-react`; each name ends in `Icon` and each gets `aria-hidden="true"`.
+
+**These components are built on Base UI. Examples you find elsewhere assume Radix and will not work as written.** Translate them:
+
+| Elsewhere | Here |
 | --- | --- |
 | `<Button asChild><Link href="/x">Go</Link></Button>` | `<Button render={<Link href="/x" />}>Go</Button>` |
-| `<DropdownMenuTrigger asChild><Button /></DropdownMenuTrigger>` | `<DropdownMenuTrigger render={<Button />}>...</DropdownMenuTrigger>` |
-| `data-[state=open]:...` classes | Base UI data attributes such as `data-open` and `data-[panel-open]` |
+| `<DropdownMenuTrigger asChild><Button>Open</Button></DropdownMenuTrigger>` | `<DropdownMenuTrigger render={<Button />}>Open</DropdownMenuTrigger>` |
+| `<DropdownMenuItem asChild><Link href="/x">Go</Link></DropdownMenuItem>` | `<DropdownMenuItem render={<Link href="/x" />}>Go</DropdownMenuItem>` |
+| `data-[state=open]:...` | `data-open:...` |
 
-When unsure, read the component's file in `packages/ui/src/components/` and an existing use of it, for example `apps/web/src/components/account-menu.tsx`.
+There is no `asChild` anywhere. The text goes inside the outer element, and `render` names the element to draw it as. Before using a component you have not used in this repo, open its file and one place it is already used:
 
-## Patterns to reuse
+| Component | Already used in |
+| --- | --- |
+| A form: `FieldGroup`, `Field`, `FieldLabel`, `Input`, with a server action | `apps/web/src/components/sign-in-form.tsx` |
+| `DropdownMenu` | `apps/web/src/modules/row-actions.tsx` |
+| `Switch` | `apps/web/src/modules/insight-toggles.tsx` |
+| `Checkbox` | `apps/web/src/modules/row-selection.tsx` |
+| `Progress` | `apps/web/src/modules/ranked-list.tsx` |
+| `Empty` | `apps/web/src/modules/table-states.tsx` |
+| `Alert` | `apps/web/src/modules/callout.tsx` |
+| `Item` | `apps/web/src/modules/activity-feed.tsx` |
+| `toast` | `apps/web/src/modules/bulk-action-bar.tsx` |
+| A chart | `apps/web/src/modules/bar-chart-card.tsx` |
 
-| Need | Use | Example in the repo |
-| --- | --- | --- |
-| Page title and actions | The `PageHeader` module, with an `eyebrow` for the small label above it | `(shell)/items/page.tsx` |
-| A list of records | The list modules: `TableToolbar`, `DataTable`, `PaginationBar`, and the table states | `(shell)/items/page.tsx` |
-| A status | The `StatusBadge` module, with a tone | `(shell)/items/page.tsx` |
-| A block of content | `Card` with `CardHeader`, `CardTitle`, `CardDescription`, `CardContent` | `(shell)/page.tsx` |
-| Nothing to show yet | `Empty` with `EmptyHeader`, `EmptyMedia`, `EmptyTitle`, `EmptyDescription` | `(shell)/[...screen]/page.tsx` |
-| A form | `FieldGroup`, `Field`, `FieldLabel`, `Input`, with a server action and `useActionState` | `components/sign-in-form.tsx` |
-| An error on a form | `Alert variant="destructive" role="alert"` | `components/sign-in-form.tsx` |
-| A menu | `DropdownMenu` and its parts | `components/account-menu.tsx` |
-| A side panel or dialog | `Sheet` for a panel, `Dialog` for a question, `AlertDialog` to confirm something that cannot be undone | compose as needed |
-| Choosing from a long list | `Combobox`, or `Command` inside a `Popover` | compose as needed |
-| Choosing a date | `Calendar` inside a `Popover` | compose as needed |
-| A short message after an action | `toast.add(...)` from client code | `modules/bulk-action-bar.tsx` |
-| A number over time, or compared across categories | The `LineChartCard` or `BarChartCard` module | `(shell)/insights/page.tsx` |
-| Headline numbers | The `StatRow` module | `(shell)/insights/page.tsx` |
-| Parts of a page that switch on and off | The `InsightToggles` module | `(shell)/insights/page.tsx` |
-| The facts about one record | The `RecordHeader` and `DescriptionList` modules | `(shell)/members/[id]/page.tsx` |
-| Acting on several rows at once | `DataTable` with `selection`, inside a `SelectionProvider`, with a `BulkActionBar` | `(shell)/members/(list)/page.tsx` |
-| Something still loading | `Skeleton` for a known shape, `Spinner` for a short wait, `Progress` when the amount done is known | `modules/table-states.tsx` |
+A component that no screen uses yet (most of the overlays and the conversation set) has not been through the accessibility tests here. You may use it, and the screen that uses it must have a browser test.
 
-Layout rules the shell already follows:
+Things that are not single components:
 
-- Screens are built for a laptop: 1280 px and wider. Check at 1440 px.
-- Page content is a column with `gap-6`. Keep spacing on the Tailwind scale; do not invent pixel values.
-- Use the theme's colour tokens (`bg-background`, `text-foreground`, `bg-muted`, `text-muted-foreground`, `bg-primary`, `border`) so light and dark both work. Avoid hard-coded colours.
-- Stored names carry the word SYNTHETIC. Show them with `shown(name)` from `@/display`, which drops the marker on screen.
+- **A data table:** use the `DataTable` module.
+- **A date picker:** `Calendar` inside a `Popover`.
+- **A chart:** use `BarChartCard` or `LineChartCard`. Do not use the `chart` component directly unless you are writing a new chart module, and then copy `bar-chart-card.tsx` whole, including its hidden table.
+- **A short confirmation after an action:** `toast.add({ type: 'success', title: 'Saved' })` from a client component, with `import { toast } from '@hyperspace/ui/components/toast'`. It is already set up.
 
-## Server and client components
+## 9. The look: use exactly these
 
-- Pages and layouts are server components. They fetch through `@/data` and pass plain data down.
-- Add `'use client'` only to a component that needs state, effects or browser events.
-- Screens, modules and components never import Payload or the repository. A test enforces this.
-- Modules also never import `@/data` or a server action: they get data as props. A test enforces this too. Only pages and the shell's own components call the data layer, which is why the sidebar, the account menu and the sign-in form live in `apps/web/src/components/` and not in `modules/`.
+The look is ink and paper with one accent, heavy tight headings, and small monospace labels. Do not invent styles. Use the classes in these tables.
 
-## The look
+**Text**
 
-Ink and paper, one accent, heavy tight headings and monospace labels.
+| For | Write |
+| --- | --- |
+| The page title | `<PageHeader title="..." />`. Never your own `<h1>` |
+| A section label inside a page | `<h2 className="eyebrow">Latest first</h2>` |
+| A card's title | `<CardTitle>` |
+| Body text | `text-sm` |
+| Secondary text | `text-sm text-muted-foreground` |
+| Small print under something | `text-xs text-muted-foreground` |
+| An ID, an email address, a time, a code | `font-mono text-xs` |
+| A number in a table cell | add `tabular-nums` |
+| A big number | Use `StatCard`. Do not style one by hand |
+
+An eyebrow holds one to three words, never a sentence. If you put the `eyebrow` class on a component that sets its own text size, the size will be wrong; put it on a plain `<p>`, `<h2>` or `<span>`.
+
+**Colour.** Only these. They change by themselves between light and dark.
+
+| For | Class |
+| --- | --- |
+| The page background | (none: the shell sets it) |
+| A panel or card background | `bg-card` |
+| A quiet background | `bg-muted` |
+| Normal text | `text-foreground` (the default) |
+| Quiet text | `text-muted-foreground` |
+| The one accent: the active choice, a main button | `bg-primary text-primary-foreground` (or `<Button>`, which has it) |
+| A line | `border` |
+| Something wrong or dangerous | `<Alert variant="destructive">`, `<StatusBadge tone="negative">` |
+
+Never put `text-muted-foreground` on `bg-muted`: use `text-foreground` there. There is one accent colour. For emphasis use weight (`font-medium`, `font-bold`) or size, not a second colour.
+
+**Space and layout**
+
+- The shell puts an even gap between the top-level parts of a page. Do not add margins between them.
+- Inside your own groups use `flex flex-col gap-3` (tight) or `gap-4`. Use only Tailwind's spacing steps; never a pixel value such as `mt-[13px]`.
+- For cards side by side use `DashboardGrid`. For numbers across use `StatRow`. For records as cards use `CardGrid`. Do not write your own grid.
+- Screens are built for a laptop, 1280 px wide and up.
+
+**Words and data on screen**
+
+- Stored names begin with the word SYNTHETIC. Show a name with `shown(name)` from `@/display`, which removes the marker.
+- Format a date with a formatter made once at the top of the file, with a fixed language and time zone. Without both, the server and the browser can print different text:
+
+  ```tsx
+  const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeZone: 'UTC' })
+  // then: dateFormat.format(new Date(item.updatedAt))
+  ```
+
+- Format a count with `count(value)` from `@/activity` (it adds thousands separators).
+- Say things plainly. "Nothing matched" is better than "No results found for your query".
+
+## 10. Change the look everywhere
+
+Do this only when the person asks to change colours, fonts or corners for the whole app. Every value is in `packages/ui/src/styles/globals.css`.
+
+1. Colours are CSS variables in two blocks: `:root` (light) and `.dark` (dark). Change both blocks.
+2. `--primary` and `--primary-foreground` are a pair: the text on the accent must stay readable. Keep a contrast of 4.5 to 1 or more.
+3. `--destructive` (the red) is set so it stays readable on its own pale tint, in a badge. If you change it, the accessibility test for the Members screen will tell you if it no longer is.
+4. Corners: `--radius`.
+5. Fonts: `--font-sans` and `--font-mono` name the families. The font files come from the two `@fontsource-variable/...` imports at the top of `apps/web/src/app/(app)/layout.tsx`. Changing a font is adding a dependency: ask first (rule 7).
+6. Run section 12 in full. A colour change can fail the accessibility check on any screen.
+
+The current values, for reference:
 
 | Part | Light | Dark |
 | --- | --- | --- |
-| Page | Cool paper, `#f5f5f8` | Blue-black ink, `#0b0a14` |
-| Cards | White | A step lighter than the page, `#14121e` |
-| Text | Ink, `#0e0d18` | Near white, `#f2f2f7` |
-| Accent (`primary`) | Deep cornflower, `#3050b4`, with white text | Cornflower, `#7b9cec`, with ink text |
-| Charts | `--chart-1` is the accent; `--chart-2` to `--chart-5` are violet, teal, amber and slate | The same hues, lighter |
+| Page | `#f5f5f8` | `#0b0a14` |
+| Cards | `#ffffff` | `#14121e` |
+| Text | `#0e0d18` | `#f2f2f7` |
+| Accent | `#3050b4`, white text | `#7b9cec`, dark text |
 
-- **Type:** Inter for text and headings, JetBrains Mono for labels, IDs and addresses. Both are open source and ship with the app, so no font is fetched at run time. Headings are bold with tight letter spacing.
-- **The eyebrow:** the small monospace label in spaced capitals above a title, a number or a group of controls. Use the `eyebrow` class, or the `eyebrow` prop on `PageHeader` and `RecordHeader`. It carries a short noun, never a sentence.
-- **Numbers:** big, bold and `tabular-nums` in a stat; monospace when small, as in a table cell.
-- **Corners:** moderate, from `--radius: 0.625rem`.
-- **One accent.** The active choice in a group, a switch that is on, a bar in a chart and a link's focus ring are all the accent. Do not add a second accent colour to a screen: use weight, size and the muted text colour for emphasis.
+The product name on screen is in `apps/web/src/product.ts`.
 
-The look is the starter's own. Do not add a company's logo, brand colours, fonts or design-system assets, and use invented names.
+## 11. Accessibility rules
 
-## Change the look
+The browser tests check every screen against WCAG 2.1 AA automatically. These rules keep them passing:
 
-All of it lives in `packages/ui/src/styles/globals.css`.
+- Every input has a visible label, or a `<label className="sr-only">`.
+- A button that shows only an icon has an `aria-label` that says what it does.
+- A decorative icon has `aria-hidden="true"`.
+- A group of links or buttons that belong together is inside `<nav aria-label="...">` or has `role="group"` and an `aria-label`.
+- A table has a caption (`DataTable` takes `caption`).
+- A chart is hidden from screen readers and comes with the same numbers in a table only they meet. `BarChartCard` and `LineChartCard` already do this.
+- Check both themes. They have different contrast.
 
-- **Colours:** the CSS variables under `:root` (light) and `.dark` (dark). Change `--primary` and its `-foreground` pair together, in both blocks, and keep white or ink text on it at 4.5:1 or better, hovered included.
-- **Red:** `--destructive` is tuned to keep 4.5:1 as text on its own tint, which a badge and a button use. Check that again if you change it.
-- **Corner radius:** `--radius`.
-- **Fonts:** `--font-sans` and `--font-mono` name the families. The files come from two packages imported at the top of `apps/web/src/app/(app)/layout.tsx`. To change a font, swap the package and the name. To use the system fonts, remove the two imports and the two names: the fallback stack is already there.
-- **Dark mode:** already wired through the account menu's Theme setting.
+## 12. Check your work
 
-The product name on screen comes from `apps/web/src/product.ts`.
+Run these in order, from the repo root. Do not skip one because an earlier one passed.
 
-## Accessibility is part of done
+1. **Types.** `pnpm typecheck`. Passing prints no line containing `error TS`.
+2. **Unit tests.** `pnpm test:unit`. Passing ends with `Test Files  N passed` and no `failed`.
+3. **Rebuild and restart.** The app runs as a built copy, so a code change is not on screen until you rebuild:
 
-- The browser tests run an automated WCAG 2.1 AA check. Call `expectAccessible(page)` from `tests/e2e/specs/helpers.ts` in a test for every new screen, and again with any menu, dialog or drawer open.
-- Check dark as well as light: `await page.emulateMedia({ colorScheme: 'dark' })`, then `expectAccessible(page)` again. The two themes have different contrast.
-- The mistake that fails most often: muted text on a muted background. Do not put `text-muted-foreground` on `bg-muted`; use `text-foreground` there.
-- Every input has a label. Every icon-only button has an `aria-label`. Decorative icons have `aria-hidden="true"`.
+   ```sh
+   pnpm stack up
+   ```
 
-## Check your work
+   If you changed anything under `packages/seed/` or `services/mocks/`, the mock system must restart too. Run `pnpm stack down` first, then `pnpm stack up`.
+4. **Browser tests.** `pnpm e2e`. Passing ends with `N passed` and no `failed`. They run against the rebuilt app, so step 3 must come first. If it says a browser is missing, run `HS_E2E_CHANNEL=chrome pnpm e2e` to use the Chrome that is installed. To run one file: `pnpm --filter @hyperspace/e2e exec playwright test specs/<name>.spec.ts`.
+5. **Look at it.** Open the screen at `http://localhost:3000/app/<path>` (or the port in `.env`). Sign in as `editor1@example.test`, then as `viewer1@example.test`; the password for both is in `.env.example`. If you cannot open a browser, take pictures with the snippet below and look at them.
+6. **Report.** Tell the person each command you ran and its last line. If one failed or was not run, say so. Never report success you did not see.
 
-1. `pnpm typecheck` and `pnpm test:unit`. The unit tests cover the registry, the permission table, the list helpers and the import boundaries for screens, modules and components.
-2. `pnpm stack up` rebuilds the app when the code changed. The stack runs the production build, so there is no hot reload: rebuild to see a change.
-3. Open the screen in a browser at laptop width, in light and dark, signed in as a role that can act on it and one that can only read it.
-4. Add or extend a browser test in `tests/e2e/specs/`, then run `pnpm e2e`.
+### A browser test for a new screen
 
-For fast iteration on one screen, `pnpm --filter @hyperspace/web dev` runs the dev server with hot reload (stop the stack's web service first, or use another port). Always finish with the production build and the browser tests.
+Put it in `tests/e2e/specs/<name>.spec.ts`. This is the least a new screen needs:
+
+```ts
+import { expect, test } from '@playwright/test'
+import { expectAccessible, signIn } from './helpers'
+
+test.describe('the Reports screen', () => {
+  test('opens from the sidebar, and is accessible in light and in dark', async ({ page }) => {
+    await signIn(page, 'viewer')                       // 'admin', 'editor', 'reviewer' or 'viewer'
+    await page.locator('[data-nav="reports"]').click() // the screen's id
+    await expect(page).toHaveURL(/\/app\/reports$/)
+    await expect(page.getByRole('heading', { name: 'Reports', level: 1 })).toBeVisible()
+    await expectAccessible(page)
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await expectAccessible(page)
+  })
+})
+```
+
+Add a test for each thing a person can do on the screen (filter, sort, switch, open a menu), and call `expectAccessible(page)` again while any menu or dialog is open. For examples of every kind, read `tests/e2e/specs/members.spec.ts`.
+
+### Pictures of a screen
+
+Save this as `tests/e2e/specs/zz-shots.spec.ts`, run it with `pnpm --filter @hyperspace/e2e exec playwright test specs/zz-shots.spec.ts`, and look at the pictures it writes to `tests/e2e/test-results/`. Then **delete the spec file. Never commit it.**
+
+```ts
+import { test } from '@playwright/test'
+import { signIn } from './helpers'
+
+for (const scheme of ['light', 'dark'] as const) {
+  test(`pictures, ${scheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme })
+    await signIn(page, 'editor')
+    await page.goto('/app/reports')
+    await page.waitForLoadState('networkidle')
+    await page.screenshot({ path: `test-results/reports-${scheme}.png`, fullPage: true })
+  })
+}
+```
+
+## 13. When to stop and ask
+
+Stop and ask the person, in one short question, when:
+
+- you cannot tell which screen or which part they mean;
+- the screen needs data that no data function provides (offer to use the `/data` skill);
+- the request needs a new dependency, a new navigation group, or a new role;
+- the change is to the theme or to a module, and so will show on screens they did not mention;
+- the request is to remove a screen, a module or a test.
+
+Stop and report, with the failing output, when a check in section 12 still fails after you have tried to fix it twice. Do not keep changing things, and do not change a test to get past it.
+
+## 14. Mistakes that have already happened here
+
+Each of these passed the type-check and still broke something. Check your work against the list.
+
+| What was done | What went wrong | Do this |
+| --- | --- | --- |
+| Passed a function to a client module | The build failed: functions cannot cross from server to client | Pass data or JSX. See section 7, step 5 |
+| Wrote `asChild` | Nothing rendered as intended; these components have no `asChild` | Use `render={<... />}` |
+| Put `aria-hidden` on a chart that could take keyboard focus | Accessibility check failed | Copy `bar-chart-card.tsx`: it also sets `accessibilityLayer={false}` |
+| Red text on its own pale red tint | Contrast was 4.4 to 1; the check needs 4.5 | Do not change `--destructive` without rerunning the browser tests |
+| `text-muted-foreground` on `bg-muted` | Contrast too low | Use `text-foreground` on a muted background |
+| A `loading.tsx` in the same folder as a page that can be "not found" | The page answered 200 for a missing record, not 404 | Put the list and its `loading.tsx` in a route group, as `members/(list)/` does |
+| An always-present empty `<div>` between two parts of a page | It took a gap and left a hole | Give it `className="contents"`, or do not render it |
+| The `eyebrow` class on a component with its own text size | The label came out too large | Put `eyebrow` on a plain element |
+| Imported `@/something` in a file that a unit test imports | The unit test could not load it | In a pure helper that tests import, use a relative path: `./insights` |
+| Ran `pnpm e2e` without `pnpm stack up` first | The tests ran against the old build and gave a false result | Always rebuild first |
+| Changed the seed data, then ran the tests | The mock system was still serving the old data | `pnpm stack down`, then `pnpm stack up` |
+| Added a screen to the sidebar | Three sidebar tests failed | Section 5, step 6 |
+| Used `toLocaleDateString()` | The server and the browser printed different dates | Use a formatter with `en-US` and `timeZone: 'UTC'` |
+
+## 15. Reference files
+
+| File | What it is | Read it when |
+| --- | --- | --- |
+| `references/module-props.md` | The exact props of every module | Before using any module |
+| `references/module-catalogue.md` | Every module and page template that is built or planned, with IDs, priorities and status | Before adding a module, or when asked what to build |
+| `scripts/module-props.mjs` | Rewrites `module-props.md` from the source | After adding or changing a module |
+
+To take in components that shadcn has published since this set was downloaded (only when the person asks): `cd packages/ui && pnpm exec shadcn add --all --yes && cd ../.. && pnpm install`, then `pnpm typecheck` and `pnpm licences`. It needs network access, adds only what is missing, and never changes an existing file.

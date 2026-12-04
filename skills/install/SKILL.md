@@ -75,7 +75,7 @@ Already in the repo, with nothing to download: the modules in `apps/web/src/modu
 
      Add that `export` line to `~/.zshrc` (macOS) or `~/.bashrc` (Linux) so new terminals find it.
    - **pnpm missing.** Run `corepack enable`. If that is refused, run `npm install -g pnpm@10`.
-   - **A port is busy.** Another program, often another local project, holds it. Copy `.env.example` to `.env` and give each busy one a free number: `HS_WEB_PORT` (the app, 3000), `HS_MOCKS_PORT` (the mocks, 4010) or `HS_PG_PORT` (Postgres, 5440). The preflight reads `.env`, so run it again to confirm the new numbers are free. Tell the person the app's new address.
+   - **A port is busy.** Another program, often another local project, holds it. Copy `.env.example` to `.env` and give each busy one a free number: `HS_WEB_PORT` (the app, 3000), `HS_MOCKS_PORT` (the mocks, 4010) or `HS_PG_PORT` (Postgres, 5440). The preflight reads `.env`, so run it again to confirm the new numbers are free. Tell the person the app's new address. The health check and the browser tests read `.env` too, so they follow the new ports with no extra settings.
    - **Less than 2 GB of disk free.** Ask the person to free some space. Do not delete anything for them.
    - **Running as root.** Postgres refuses to. Switch to a normal user.
 
