@@ -22,6 +22,7 @@ const ALLOWED = new Set(['Apache-2.0', 'MIT', 'BSD-2-Clause', 'BSD-3-Clause', 'I
  */
 const WAITING: Record<string, string> = {
   'Python-2.0': 'argparse, through the CMS (js-yaml) and the type generator.',
+  'PSF-2.0': 'argparse 3, through the type generator (js-yaml). The same permissive family as Python-2.0. Development only.',
   'BlueOak-1.0.0': 'Small utilities, through the CMS and build tools.',
   WTFPL: 'truncate-utf8-bytes, through the CMS (file names).',
   'CC-BY-4.0': 'caniuse-lite: browser support data the web framework reads at build time. Data, not code.',

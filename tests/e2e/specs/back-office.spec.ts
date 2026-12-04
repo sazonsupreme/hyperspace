@@ -11,13 +11,13 @@ test.describe('the back office', () => {
     await page.locator('[data-nav="back-office"]').click()
     await expect(page).toHaveURL(/\/admin/)
     await page.goto('/admin/collections/users')
-    await expect(page.getByText(emailOf('viewer', 2))).toBeVisible()
+    await expect(page.getByText(emailOf('viewer', 2), { exact: true })).toBeVisible()
   })
 
   test('an editor who goes to its address is not let in', async ({ page }) => {
     await signIn(page, 'editor')
     await page.goto('/admin/collections/users')
-    await expect(page.getByText(emailOf('viewer', 2))).toHaveCount(0)
+    await expect(page.getByText(emailOf('viewer', 2), { exact: true })).toHaveCount(0)
     await expect(page.getByText(/unauthorized|not allowed|log ?in/i).first()).toBeVisible()
   })
 

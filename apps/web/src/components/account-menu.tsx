@@ -54,7 +54,9 @@ export function AccountMenu({ user, switchable }: { user: SessionUser; switchabl
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" aria-label="Account menu" />}>
+          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />}>
+            {/* Named by its own text, with a prefix for screen readers. An aria-label here would hide the name and role on show. */}
+            <span className="sr-only">Account menu:</span>
             <Avatar>
               {/* The stock muted text on a muted circle is 4.34:1, just under what small text needs. */}
               <AvatarFallback className="text-foreground">{initials(user.name)}</AvatarFallback>

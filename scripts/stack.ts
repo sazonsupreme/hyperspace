@@ -260,14 +260,18 @@ async function stopService(name: string): Promise<void> {
 
 function fingerprint(): string {
   const hash = createHash('sha256')
-  const skip = new Set(['node_modules', '.next', '.data', 'test', 'tests', 'dist'])
+  // Folders that are not the app's source, and files a type-check rewrites without changing what gets built.
+  const skip = new Set(['node_modules', '.next', '.data', 'test', 'tests', 'dist', 'next-env.d.ts'])
   const visit = (dir: string) => {
     for (const entry of readdirSync(dir).sort()) {
-      if (skip.has(entry)) continue
+      if (skip.has(entry) || entry.endsWith('.tsbuildinfo')) continue
       const full = join(dir, entry)
-      const stat = statSync(full)
-      if (stat.isDirectory()) visit(full)
-      else hash.update(`${full}:${stat.size}:${stat.mtimeMs}\n`)
+      if (statSync(full).isDirectory()) visit(full)
+      else {
+        // By content, not by time: a file that was only touched does not cause a rebuild.
+        hash.update(`${full}\n`)
+        hash.update(readFileSync(full))
+      }
     }
   }
   for (const part of ['apps/web', 'packages']) visit(join(root, part))

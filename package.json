@@ -20,8 +20,7 @@
     "smoke": "tsx scripts/smoke.ts",
     "licences": "tsx scripts/licences.ts",
     "e2e": "pnpm --filter @hyperspace/e2e test",
-    "e2e:update": "pnpm --filter @hyperspace/e2e test:update",
-    "rename": "tsx scripts/rename.ts"
+    "e2e:update": "pnpm --filter @hyperspace/e2e test:update"
   },
   "devDependencies": {
     "@hyperspace/schema": "workspace:*",

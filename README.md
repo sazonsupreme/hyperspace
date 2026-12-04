@@ -107,6 +107,11 @@ The sidebar, the breadcrumb and the permission-denied page pick it up from there
 
 ## Status of this version
 
-Checked on Linux, without Docker: install, `pnpm stack up`, seed, the health check (`pnpm smoke`) and the unit tests.
+Checked on Linux from a fresh clone, without Docker:
 
-Not yet checked: a run on macOS, the browser tests (`pnpm e2e`) and the repository tests against Postgres. Container files are not included yet.
+- install, `pnpm stack up`, seed and the health check (`pnpm smoke`, 8 of 8)
+- `pnpm verify`: generated code, types, licences and all 59 tests, including the ones that use Postgres
+- the browser tests (`pnpm e2e`, 14 of 14), with the accessibility check
+- stop and start with the data kept, and a full `pnpm stack reset`
+
+Not yet checked: a run on macOS. Container files are not included yet.
