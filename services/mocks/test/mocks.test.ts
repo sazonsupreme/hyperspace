@@ -50,6 +50,60 @@ describe('the audience mock', () => {
     expect((await app.inject('/partners/audience/members/member-9999-SYNTHETIC')).statusCode).toBe(404)
   })
 
+  const ask = (payload: unknown) => app.inject({ method: 'POST', url: '/partners/audience/query', payload: payload as object })
+
+  it('answers a query with counts, never the rows, and every answer matches its contract', async () => {
+    const seed = buildSeed()
+    const all = (await ask({ days: 30, measure: 'events', groupBy: 'type' })).json()
+    expect(validate('objects/activity-result', all)).toEqual({ ok: true, issues: [] })
+    expect(all.scanned).toBe(seed.events.length)
+    expect(all.matched).toBe(seed.events.length)
+    expect(all.sample).toEqual([])
+    expect(all.groups.reduce((sum: number, group: { value: number }) => sum + group.value, 0)).toBe(seed.events.length)
+    expect(all.groups.map((group: { value: number }) => group.value)).toEqual([...all.groups.map((group: { value: number }) => group.value)].sort((a: number, b: number) => b - a))
+  })
+
+  it('lists every day of the period in order, and looks back only as far as asked', async () => {
+    const week = (await ask({ days: 7, measure: 'events', groupBy: 'day' })).json()
+    expect(week.groups).toHaveLength(7)
+    expect(week.groups.map((group: { key: string }) => group.key)).toEqual([...week.groups.map((group: { key: string }) => group.key)].sort())
+    expect(week.groups.at(-1).key).toBe('2025-12-31')
+    const month = (await ask({ days: 30, measure: 'events', groupBy: 'day' })).json()
+    expect(month.groups).toHaveLength(30)
+    expect(week.matched).toBeLessThan(month.matched)
+  })
+
+  it('keeps only the kinds of event, the segment and the model scores asked for', async () => {
+    const seed = buildSeed()
+    const searches = (await ask({ days: 30, measure: 'events', groupBy: 'channel', types: ['search'] })).json()
+    expect(searches.matched).toBe(seed.events.filter((event) => event.type === 'search').length)
+
+    const atRisk = new Set(seed.members.filter((member) => member.signals.some((signal) => signal.key === 'at-risk' && signal.score >= 60)).map((member) => member.id))
+    const risky = (await ask({ days: 30, measure: 'members', groupBy: 'segment', models: [{ key: 'at-risk', min: 60 }] })).json()
+    expect(risky.matched).toBe(seed.events.filter((event) => atRisk.has(event.memberId)).length)
+    expect(risky.members).toBeLessThanOrEqual(atRisk.size)
+
+    const lapsing = (await ask({ days: 30, measure: 'events-per-member', groupBy: 'region', segment: 'lapsing' })).json()
+    const lapsingIds = new Set(seed.members.filter((member) => member.segment === 'lapsing').map((member) => member.id))
+    expect(lapsing.matched).toBe(seed.events.filter((event) => lapsingIds.has(event.memberId)).length)
+  })
+
+  it('sends back a page of matching rows when asked, newest first', async () => {
+    const first = (await ask({ days: 30, measure: 'events', groupBy: 'type', sample: { size: 5, offset: 0 } })).json()
+    const second = (await ask({ days: 30, measure: 'events', groupBy: 'type', sample: { size: 5, offset: 5 } })).json()
+    expect(first.sample).toHaveLength(5)
+    for (const event of first.sample) expect(validate('objects/activity-event', event)).toEqual({ ok: true, issues: [] })
+    expect(first.sample.map((event: { occurredAt: string }) => event.occurredAt)).toEqual([...first.sample.map((event: { occurredAt: string }) => event.occurredAt)].sort().reverse())
+    expect(first.sample.at(-1).occurredAt >= second.sample[0].occurredAt).toBe(true)
+  })
+
+  it('refuses a query it does not understand, and has no rows when empty', async () => {
+    expect((await ask({ days: 3, measure: 'events', groupBy: 'type' })).statusCode).toBe(400)
+    expect((await ask({ days: 7, measure: 'events', groupBy: 'type', extra: true })).statusCode).toBe(400)
+    await setAudience('empty')
+    expect((await ask({ days: 30, measure: 'events', groupBy: 'type' })).json()).toMatchObject({ scanned: 0, matched: 0, members: 0, sample: [] })
+  })
+
   it('has its own mode, apart from the catalog', async () => {
     await setAudience('down')
     expect((await app.inject('/partners/audience/members')).statusCode).toBe(503)

@@ -19,8 +19,7 @@ test.describe('the Items list', () => {
 
   test('shows the first page of the catalog, by name, and is accessible', async ({ page }) => {
     await signIn(page, 'viewer')
-    await page.locator('[data-nav="items"]').click()
-    await expect(page).toHaveURL(/\/app\/items$/)
+    await page.goto('/app/items')
     await expect(page.getByRole('heading', { name: 'Items' })).toBeVisible()
     await expect(rows(page)).toHaveCount(5)
     await expect(rows(page).first()).toContainText('Alpha item')

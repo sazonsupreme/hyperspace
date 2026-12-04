@@ -1,13 +1,13 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { ROLES, validate } from '@hyperspace/schema'
-import { buildSeed, EMAIL_DOMAIN, MEMBER_COUNT, USERS_PER_ROLE } from '../src/index'
+import { ACTIVITY_DAYS, buildSeed, EMAIL_DOMAIN, EPOCH, MEMBER_COUNT, USERS_PER_ROLE } from '../src/index'
 
 /**
  * The dataset's fingerprint. A change to the seed changes it, on purpose:
  * re-pin it in the same commit and say why in the message.
  */
-const PINNED = 'b4a5d20ef650dffb0a1fde1eadf1f1aaf7b6cb9d8fee0769f3f71f5ea66299e3'
+const PINNED = '99df4ad0104f3501939b706920391362a1cc3a7bf0fb79b22b5f427c488a6223'
 
 describe('the seed', () => {
   const seed = buildSeed()
@@ -25,6 +25,7 @@ describe('the seed', () => {
     for (const user of seed.users) expect(validate('objects/user', user), user.userId).toEqual({ ok: true, issues: [] })
     for (const item of seed.catalogItems) expect(validate('objects/catalog-item', item), item.id).toEqual({ ok: true, issues: [] })
     for (const member of seed.members) expect(validate('objects/member', member), member.id).toEqual({ ok: true, issues: [] })
+    expect(seed.events.filter((event) => !validate('objects/activity-event', event).ok)).toEqual([])
   })
 
   it('says it is synthetic everywhere, and uses only the reserved test domain', () => {
@@ -44,6 +45,22 @@ describe('the seed', () => {
     for (const segment of ['new', 'active', 'lapsing', 'dormant']) expect(seed.members.some((m) => m.segment === segment), segment).toBe(true)
     for (const region of ['north', 'south', 'east', 'west']) expect(seed.members.some((m) => m.region === region), region).toBe(true)
     for (const channel of ['web', 'mobile', 'email']) expect(seed.members.some((m) => m.channel === channel), channel).toBe(true)
+  })
+
+  it('has activity that agrees with the members: inside the window, after joining, and none after they went quiet', () => {
+    expect(seed.events.length).toBeGreaterThan(5000)
+    const byId = new Map(seed.members.map((member) => [member.id, member]))
+    const start = Date.parse(EPOCH) - ACTIVITY_DAYS * 86_400_000
+    for (const event of seed.events) {
+      const member = byId.get(event.memberId)!
+      const at = Date.parse(event.occurredAt)
+      expect(at >= start && at <= Date.parse(EPOCH), event.id).toBe(true)
+      expect(at >= Date.parse(`${member.joinedOn}T00:00:00.000Z`) && at <= Date.parse(member.lastActiveAt), event.id).toBe(true)
+      if (event.type === 'message-open') expect(event.channel, event.id).toBe('email')
+    }
+    expect(seed.events.some((event) => byId.get(event.memberId)!.segment === 'dormant')).toBe(false)
+    expect(new Set(seed.events.map((event) => event.id)).size).toBe(seed.events.length)
+    expect(seed.events.map((event) => event.occurredAt)).toEqual([...seed.events.map((event) => event.occurredAt)].sort())
   })
 
   it('has no duplicate IDs or addresses', () => {

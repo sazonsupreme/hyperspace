@@ -7,7 +7,8 @@
  * nothing in the app's own flows may call it.
  */
 import { CORRELATION_HEADER, loggerOptions } from '@hyperspace/logger'
-import { buildSeed } from '@hyperspace/seed'
+import { validate, type ActivityQuery } from '@hyperspace/schema'
+import { buildSeed, EPOCH } from '@hyperspace/seed'
 import Fastify, { type FastifyInstance } from 'fastify'
 import { AudienceStore } from './audience'
 import { CatalogStore, Conflict } from './catalog'
@@ -36,7 +37,8 @@ export function buildMocks(options: MocksOptions = {}): FastifyInstance {
 
   const modes: Record<Partner, Mode> = { catalog: 'normal', audience: 'normal' }
   const catalog = new CatalogStore(buildSeed().catalogItems, options.now)
-  const audience = new AudienceStore(buildSeed().members)
+  const seed = buildSeed()
+  const audience = new AudienceStore(seed.members, seed.events, Date.parse(EPOCH))
 
   app.get('/health', async () => ({ ok: true, partners: PARTNERS, modes }))
 
@@ -62,7 +64,7 @@ export function buildMocks(options: MocksOptions = {}): FastifyInstance {
     if (!controlled(request.headers[CONTROL_HEADER])) return reply.code(403).send({ error: 'The control endpoint needs its header.' })
     for (const partner of PARTNERS) modes[partner] = 'normal'
     catalog.reset(buildSeed().catalogItems)
-    audience.reset(buildSeed().members)
+    audience.reset(seed.members, seed.events)
     return { modes }
   })
 
@@ -108,6 +110,13 @@ export function buildMocks(options: MocksOptions = {}): FastifyInstance {
     partner.get<{ Params: { id: string } }>('/members/:id', async (request, reply) => {
       const member = modes.audience === 'empty' ? undefined : audience.get(request.params.id)
       return member ?? reply.code(404).send({ error: 'No such member.' })
+    })
+
+    // The activity events are never served whole. A caller asks a question and gets the counts back.
+    partner.post<{ Body: unknown }>('/query', async (request, reply) => {
+      const checked = validate('objects/activity-query', request.body)
+      if (!checked.ok) return reply.code(400).send({ error: 'That is not a query this partner understands.', issues: checked.issues })
+      return audience.query(request.body as ActivityQuery, modes.audience === 'empty')
     })
   }, { prefix: '/partners/audience' })
 

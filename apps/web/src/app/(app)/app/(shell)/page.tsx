@@ -5,8 +5,9 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PermissionDenied } from '@/components/permission-denied'
 import { screenAccess } from '@/data'
+import { count } from '@/activity'
+import { runActivityQuery } from '@/data/activity'
 import { listMembers } from '@/data/audience'
-import { listCatalogItems } from '@/data/catalog'
 import { shown } from '@/display'
 import { average, share, STRONG } from '@/insights'
 import { Callout } from '@/modules/callout'
@@ -20,9 +21,10 @@ export const metadata: Metadata = { title: 'Home' }
 
 /** What each example screen is for, in a line. A screen with no line here shows what the role can do in it. */
 const ABOUT: Record<string, string> = {
-  items: 'A list with search, filters, sorting and pages.',
   insights: 'A dashboard with insights that switch on and off.',
   members: 'A list with selection, two views, and a profile for each member.',
+  activity: 'What members have been doing, by day and by kind, with a feed.',
+  explore: 'Ask a question of a large data set, and put models to work as filters.',
 }
 
 /**
@@ -34,10 +36,9 @@ export default async function HomePage() {
   if (!access.allowed) return <PermissionDenied screen={access.screen.label} />
   const { user } = access.session
   const reachable = navigationFor(user.role).flatMap((section) => section.items).filter((item) => item.screen.id !== 'home')
-  // Home still opens when a partner system is down: the numbers are simply left out.
-  const [audience, catalog] = await Promise.all([listMembers(), listCatalogItems()])
+  // Home still opens when the partner system is down: the numbers are simply left out.
+  const [audience, activity] = await Promise.all([listMembers(), runActivityQuery({ days: 30, measure: 'events', groupBy: 'type' })])
   const members = audience.ok ? audience.members : []
-  const items = catalog.ok ? catalog.items : []
 
   return (
     <>
@@ -48,17 +49,13 @@ export default async function HomePage() {
       </p>
       <Callout title="This is a prototype on synthetic data">Nothing here is a real person, company or product. Every record is made up, and says so where it is stored.</Callout>
 
-      {members.length || items.length ? (
+      {members.length ? (
         <StatRow
           stats={[
-            ...(members.length
-              ? [
-                  { label: 'Members', value: String(members.length), note: 'In the example audience' },
-                  { label: 'Average engagement', value: String(average(members.map((member) => member.engagement))), note: 'Out of 100' },
-                  { label: 'At risk', value: `${share(members.filter((member) => member.signals.some((signal) => signal.key === 'at-risk' && signal.score >= STRONG)).length, members.length)}%`, note: 'Of the audience' },
-                ]
-              : []),
-            ...(items.length ? [{ label: 'Catalog items', value: String(items.length), note: `${items.filter((item) => item.status === 'active').length} active` }] : []),
+            { label: 'Members', value: String(members.length), note: 'In the example audience' },
+            { label: 'Average engagement', value: String(average(members.map((member) => member.engagement))), note: 'Out of 100' },
+            { label: 'At risk', value: `${share(members.filter((member) => member.signals.some((signal) => signal.key === 'at-risk' && signal.score >= STRONG)).length, members.length)}%`, note: 'Of the audience' },
+            ...(activity.ok ? [{ label: 'Events', value: count(activity.result.matched), note: 'In the last 30 days of data' }] : []),
           ]}
         />
       ) : null}

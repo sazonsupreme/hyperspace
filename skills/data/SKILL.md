@@ -15,7 +15,7 @@ Data moves through five layers. Change them in this order, and run the check aft
 | 4. Repository | `packages/repository/` | What is stored (Payload collections on Postgres), who may do what, and the seed loader |
 | 5. Data functions | `apps/web/src/data/` | The only code in the app that reads or writes the repository or calls a partner system |
 
-Mock partner systems sit beside these, in `services/mocks/`. The starter has two: `catalog`, which can be edited and refuses a stale edit, and `audience`, which is read-only, the way an insights system usually is to the apps that show its data.
+Mock partner systems sit beside these, in `services/mocks/`. The starter has two: `catalog`, which can be edited and refuses a stale edit, and `audience`, which is read-only, the way an insights system usually is to the apps that show its data. The audience serves its 48 members whole, and answers queries about their activity events (about ten thousand rows) without ever serving the rows whole.
 
 Above layer 5 is the screen. A page calls a data function and hands the plain result to modules, which draw it and fetch nothing themselves. Building the screen is the `/design` skill's job; recipe 7 covers the handover.
 
@@ -158,10 +158,18 @@ The example to copy for a list is the Items page, `apps/web/src/app/(app)/app/(s
 
    Typed this way, adding a value to the contract fails the type-check until the screen says how to show it.
 4. Stored names carry the word SYNTHETIC. Show them with `shown(name)` from `@/display`.
-5. The Items page filters and sorts in memory, which suits a prototype's few dozen records. For a large collection, do it in the data function instead: pass the search, sort and page to Payload's `where`, `sort`, `limit` and `page`.
+5. The Items page filters and sorts in memory, which suits a prototype's few dozen records. For a large collection in the repository, do it in the data function instead: pass the search, sort and page to Payload's `where`, `sort`, `limit` and `page`.
+   For a large set of rows at a partner, never fetch the rows. Send a query and draw the answer, as the Activity and Data visualization screens do:
+   - The query and the answer each have a contract: `objects/activity-query` (what to count, how to split it, which rows to keep, and an optional page of sample rows) and `objects/activity-result` (rows scanned, rows matched, the count per group, the sample).
+   - The mock does the counting: `AudienceStore.query` in `services/mocks/src/audience.ts`, behind `POST /partners/audience/query`. It refuses a query that does not match the contract.
+   - The data function, `apps/web/src/data/activity.ts`, sends the query and checks the answer against its contract.
+   - The screen keeps the whole question in the address and builds the query object from it. `apps/web/src/activity.ts` holds the labels, reads and writes the model filters, and writes the query out as a statement for the person to read.
+   Built this way, the screen is the same whether the partner holds ten thousand rows or ten billion.
 6. Seed enough records to show the screen working. A list needs more than one page of them, and at least one record in each status. A dashboard needs enough for its charts to have a shape: the example audience has 48 members, spread across every segment, region and channel.
 7. Counts, averages and shares for a dashboard are worked out in a pure helper with its own unit test, never in the page and never in a module. `apps/web/src/insights.ts` is the example: it turns members into rows a chart or a list can draw, and holds the labels for every enum value. Typed against the contract, a new enum value fails the type-check until it has a label.
 8. A signal, score or other insight about a person is data like any other: it is in the contract, with its range, and it is synthetic. Never show a worked-out insight that the contract does not define.
+9. A model used as a filter is a score in the contract and a level in the query: `models: [{ key, min }]`. Keep only records the model scores at or above the level. To add a model, add its key to the member contract's signals and to the query contract, seed its scores, and give it a label in `apps/web/src/insights.ts`.
+10. Sets of data that describe the same people must tell one story. The seed builds the activity from the members and then sets each member's last-active time from their latest event; a seed test checks that nobody acts before they joined or after they went quiet.
 
 For the modules themselves, and for building a new one, use the `/design` skill.
 

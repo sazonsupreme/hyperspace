@@ -75,13 +75,13 @@ If you have `make`, the same commands work as `make up`, `make seed`, `make test
 | Path | What it is |
 | --- | --- |
 | `apps/web` | The app: Next.js, with shadcn/ui screens and Payload CMS in one process. Sign-in, a sidebar shell, role-aware navigation, Home, a 404 and a permission-denied page. The back office is at `/admin` |
-| `apps/web/src/modules` | Modules: our own clusters of components, such as a table toolbar, a stat row or a chart card. The sample pages are built from them: Home, Items (a plain list), Insights (a dashboard with insights that switch on and off), Members (a list with selection and two views) and a member profile |
+| `apps/web/src/modules` | Modules: our own clusters of components, such as a table toolbar, a stat row or a chart card. The sample pages are built from them, all under Insights in the sidebar: Overview (a dashboard with insights that switch on and off), Members (a list with selection and two views, and a profile for each member), Activity (what members have been doing, with a feed) and Data visualization (a query workbench over a large data set, with models as filters). A plain list example is at `/app/items` |
 | `packages/ui` | The full shadcn/ui component set (63 components) on Base UI and Tailwind CSS 4 |
 | `packages/repository` | The Payload config, collections, the permission table and the seed loader |
 | `packages/schema` | JSON Schema contracts, generated types and a compatibility check |
 | `packages/seed` | One deterministic synthetic dataset |
 | `packages/logger` | Structured logs with sensitive values redacted |
-| `services/mocks` | Stand-ins for partner systems, with failure modes you can switch on. Two examples: a catalog that can be edited, and a read-only audience of 48 synthetic members with segments and signals |
+| `services/mocks` | Stand-ins for partner systems, with failure modes you can switch on. Two examples: a catalog that can be edited, and a read-only audience of 48 synthetic members with segments and signals, which also answers queries over about ten thousand activity events |
 | `tests/e2e` | Browser tests with an accessibility check |
 | `scripts/` | The stack runner, the health check and the licence check |
 | `skills/` | Three skills for coding agents: install, data and design |
@@ -97,7 +97,7 @@ The repo ships three skills, so an agent can do the work with you. They live in 
 | --- | --- |
 | `/install` | Check this machine, say exactly what you must install by hand and what comes with the stack, then install and start everything. Also updates, repairs or removes a copy. **Use it first** |
 | `/data` | Add or change contracts, seed data, stored collections, roles and permissions, and mock partner systems, and get data onto a screen |
-| `/design` | Build screens from three levels: pages, our modules, and the shadcn/ui components. Add a screen or a module, change the theme, and keep it accessible. Includes a catalogue of 152 planned modules and 26 page templates |
+| `/design` | Build screens from three levels: pages, our modules, and the shadcn/ui components. Add a screen or a module, change the theme, and keep it accessible. Includes a catalogue of 154 planned modules and 26 page templates |
 
 In Claude Code, type the name with a slash. In Codex, pick the skill from the skills list or just describe the task. No agent? Each one is a plain guide you can read: `skills/<name>/SKILL.md`.
 
@@ -121,8 +121,8 @@ The sidebar, the breadcrumb and the permission-denied page pick it up from there
 Checked on Linux (x64) from a fresh clone, without Docker:
 
 - install, `pnpm stack up`, seed and the health check (`pnpm smoke`, 8 of 8)
-- `pnpm verify`: generated code, types, licences and all 74 tests, including the ones that use Postgres
-- the browser tests (`pnpm e2e`, 37 of 37), with the accessibility check in light and dark
+- `pnpm verify`: generated code, types, licences and all 87 tests, including the ones that use Postgres
+- the browser tests (`pnpm e2e`, 48 of 48), with the accessibility check in light and dark
 - stop and start with the data kept, and a full `pnpm stack reset`
 
 Checked on macOS (Apple silicon, Node 24.13) from a fresh clone: the preflight, install, `pnpm stack up`, seed and the health check (8 of 8).

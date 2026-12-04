@@ -6,7 +6,7 @@
  * address uses the reserved `example.test` domain, and nothing here describes
  * a real person, company or product.
  */
-import { ROLES, SYNTHETIC, type CatalogItem, type Member, type Role, type SeedUser } from '@hyperspace/schema'
+import { ROLES, SYNTHETIC, type ActivityEvent, type CatalogItem, type Member, type Role, type SeedUser } from '@hyperspace/schema'
 
 export const EMAIL_DOMAIN = 'example.test'
 
@@ -25,10 +25,15 @@ export interface SeedDataset {
   catalogItems: CatalogItem[]
   /** An example audience for the example insight screens. Replace with the prototype's own. */
   members: Member[]
+  /** What those members did in the 30 days before the data ends: an example of a large set of rows. */
+  events: ActivityEvent[]
 }
 
-/** A fixed moment, so nothing in the seed depends on when it was built. */
-const EPOCH = '2026-01-01T00:00:00.000Z'
+/** A fixed moment, so nothing in the seed depends on when it was built. It is also where the example data ends. */
+export const EPOCH = '2026-01-01T00:00:00.000Z'
+
+/** How many days of activity the seed holds, counting back from the epoch. */
+export const ACTIVITY_DAYS = 30
 
 const ITEM_NAMES = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot']
 const ITEM_STATUSES: CatalogItem['status'][] = ['active', 'active', 'draft', 'active', 'retired', 'draft']
@@ -102,6 +107,40 @@ function buildMembers(): Member[] {
   return members
 }
 
+const EVENT_TYPES: ActivityEvent['type'][] = ['visit', 'visit', 'visit', 'view', 'view', 'view', 'view', 'search', 'search', 'save', 'share', 'message-open']
+const EVENTS_PER_DAY: Record<Member['segment'], [number, number]> = { active: [8, 16], new: [4, 10], lapsing: [1, 3], dormant: [0, 0] }
+
+/**
+ * Activity that agrees with the members: nobody acts before they joined, the
+ * busy segments are busy right up to the end of the data, a lapsing member
+ * stops where they went quiet, a dormant one does nothing, and most of what a
+ * member does is on their main channel and about their interests.
+ */
+function buildEvents(members: Member[]): ActivityEvent[] {
+  const next = numbers(20260102)
+  const between = (low: number, high: number) => low + Math.floor(next() * (high - low + 1))
+  const pick = <T,>(values: readonly T[]): T => values[between(0, values.length - 1)]!
+  const epoch = Date.parse(EPOCH)
+  const rows: Omit<ActivityEvent, 'id'>[] = []
+  for (const member of members) {
+    const from = Math.max(epoch - ACTIVITY_DAYS * DAY, Date.parse(`${member.joinedOn}T00:00:00.000Z`))
+    const to = member.segment === 'active' || member.segment === 'new' ? epoch : Math.min(epoch, Date.parse(member.lastActiveAt))
+    if (to <= from) continue
+    const [low, high] = EVENTS_PER_DAY[member.segment]
+    const count = Math.round(((to - from) / DAY) * between(low, high))
+    for (let n = 0; n < count; n++) {
+      const type = pick(EVENT_TYPES)
+      // A message is opened where messages arrive. Anything else is mostly on the member's main channel.
+      const channel: ActivityEvent['channel'] = type === 'message-open' ? 'email' : next() < 0.7 && member.channel !== 'email' ? member.channel : pick(['web', 'mobile'] as const)
+      const topic = next() < 0.6 ? pick(member.interests) : pick(INTERESTS)
+      rows.push({ memberId: member.id, type, channel, topic, occurredAt: new Date(from + Math.floor(next() * (to - from))).toISOString() })
+    }
+  }
+  // Numbered in the order they happened, so an ID says roughly when.
+  rows.sort((a, b) => a.occurredAt.localeCompare(b.occurredAt) || a.memberId.localeCompare(b.memberId))
+  return rows.map((row, i) => ({ id: `event-${String(i + 1).padStart(6, '0')}-${SYNTHETIC}`, ...row }))
+}
+
 export function buildSeed(): SeedDataset {
   const users: SeedUser[] = []
   for (const role of ROLES) {
@@ -114,5 +153,11 @@ export function buildSeed(): SeedDataset {
     version: 1,
     updatedAt: EPOCH,
   }))
-  return { users, catalogItems, members: buildMembers() }
+  const members = buildMembers()
+  const events = buildEvents(members)
+  // A member was last active when they last did something: the two must tell the same story.
+  const latest = new Map<string, string>()
+  for (const event of events) latest.set(event.memberId, event.occurredAt)
+  for (const member of members) member.lastActiveAt = latest.get(member.id) ?? member.lastActiveAt
+  return { users, catalogItems, members, events }
 }

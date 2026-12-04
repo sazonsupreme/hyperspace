@@ -98,6 +98,10 @@ Import each from `@/modules/<file>`. Every one takes plain data as props and fet
 | Bar chart card | `bar-chart-card` | `BarChartCard`: one measure compared across a few categories |
 | Line chart card | `line-chart-card` | `LineChartCard`: one measure over time |
 | Ranked list | `ranked-list` | `RankedList`: a few items in order, each with a bar, a value and a line of meaning |
+| Activity feed | `activity-feed` | `ActivityFeed`: what happened, newest first. One line per event: who did what, where, and when |
+| Suggested prompts | `suggested-prompts` | `SuggestedPrompts`: a few ready-made questions to start from. Each is a link to the view that answers it |
+| Model filters | `model-filters` | `ModelFilters`: put models to work as filters. Each model's score is held to a level, any number can be on at once, and the set in use lives in the address |
+| Query statement | `query-statement` | `QueryStatement`: the query a screen has formed, written out for reading, with a line of facts about how it ran |
 | Description list | `description-list` | `DescriptionList`: the facts about one record, as label and value pairs |
 | Table toolbar | `table-toolbar` | `TableToolbar`: a search box, a row of quick filters, a switch between views, and a count of what matched |
 | Data table | `data-table` | `DataTable`: rows and columns from a list of column definitions. Give it `selection` for tick boxes |
@@ -116,9 +120,11 @@ The helpers in `apps/web/src/list-query.ts` go with them: `first`, `matches`, `c
 
 | For | Copy | What it shows |
 | --- | --- | --- |
-| A plain list | `items/page.tsx` | Search, filters, sorting, pages, rows per page |
+| A plain list | `items/page.tsx` | Search, filters, sorting, pages, rows per page. It has no place in the sidebar: open it at `/app/items` |
 | A full list | `members/(list)/page.tsx` | The same, plus row selection, a bulk action, row actions, and a table or cards view |
 | A dashboard | `insights/page.tsx` | Filters, insight switches, a stat row, two bar charts, a line chart and a ranked list |
+| An activity view | `activity/page.tsx` | A period and a segment, switches for the kinds of event, a stat row, two charts, and a paged feed |
+| A query workbench | `explore/page.tsx` | A large set of rows questioned from the screen: suggested questions, a builder, model filters, the query written out, the answer as a chart and a table, and sample rows |
 | One record | `members/[id]/page.tsx` | A record header, switches for its parts, a stat row, a ranked list and a description list |
 | A landing screen | `page.tsx` (Home) | A callout, a stat row and a card for each screen the role can reach |
 
@@ -131,11 +137,14 @@ A new screen is one of those files with its own columns, labels and data functio
 - **Selection is the exception.** Ticked rows are a passing thing, so they live in `SelectionProvider`, not the address. They are kept while a person searches, sorts and pages.
 - **A chart is never the only way to the numbers.** `BarChartCard` and `LineChartCard` hide the drawing from screen readers and give the same rows as a table only they meet. A new chart module does the same: `aria-hidden` on the chart, `accessibilityLayer={false}` on the Recharts element, and an `sr-only` table.
 - **Work the numbers out in a pure helper, not in the page.** `apps/web/src/insights.ts` turns records into rows for a chart or a list, and has its own unit test.
+- **A question is a set of choices.** The query workbench forms its question from a few link groups (what to count, how to split it, the period, the segment) and the model filters. `DashboardFilters` is the builder; no free-text box pretends to understand a sentence. `SuggestedPrompts` are ready-made sets of the same choices.
+- **Large data stays where it lives.** A screen over many rows sends a query and draws the answer. It shows how many rows were scanned and matched, and at most a page of sample rows. See the `/data` skill's recipe 7.
+- **A screen can exist without a place in the sidebar.** Give its registry entry `inNav: false`. It keeps its address and its permissions. The sidebar shows a group only when it has a screen to show.
 - **A page that can answer "not found" must not sit under a `loading.tsx`.** A loading file starts the answer early, so the status is already 200. Put the list and its loading file in a route group, as `members/(list)/` does, and leave the record page beside it.
 
 ## The module catalogue
 
-`references/module-catalogue.md`, beside this file, is the planned set: 152 modules in 14 categories and 26 page templates, each with an ID, what it does, the components it is built from, the pages that use it, a priority and a status. Read it when:
+`references/module-catalogue.md`, beside this file, is the planned set: 154 modules in 14 categories and 26 page templates, each with an ID, what it does, the components it is built from, the pages that use it, a priority and a status. Read it when:
 
 - a request needs a module that is not built yet. Use the catalogue's ID and description, so the same thing is never built twice under two names;
 - asked for a whole screen. Find its page template and build the modules it lists, P0 first;

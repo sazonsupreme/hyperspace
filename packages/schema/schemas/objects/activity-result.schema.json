@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hyperspace.invalid/schemas/objects/activity-result.schema.json",
+  "x-stability": "draft",
+  "title": "ActivityResult",
+  "description": "The answer to an activity query.",
+  "type": "object",
+  "properties": {
+    "scanned": {
+      "description": "How many rows the partner looked at.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "matched": {
+      "description": "How many rows passed every filter.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "members": {
+      "description": "How many different members those rows belong to.",
+      "type": "integer",
+      "minimum": 0
+    },
+    "groups": {
+      "description": "The count for each value of the split. Days come oldest first, with no gaps.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "sample": {
+      "type": "array",
+      "items": {
+        "$ref": "./activity-event.schema.json"
+      }
+    },
+    "tookMs": {
+      "description": "How long the partner took, in milliseconds.",
+      "type": "number",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "scanned",
+    "matched",
+    "members",
+    "groups",
+    "sample",
+    "tookMs"
+  ],
+  "unevaluatedProperties": false
+}

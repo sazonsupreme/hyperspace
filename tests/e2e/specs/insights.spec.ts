@@ -90,8 +90,8 @@ test.describe('the Insights dashboard', () => {
     await expect(page.getByTestId('table-error')).toContainText('The audience is not answering')
     await page.goto('/app')
     await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible()
-    await expect(stat(page, 'Catalog items')).toHaveText('6')
-    await expect(stat(page, 'Members')).toHaveCount(0)
+    await expect(page.locator('[data-module="stat-card"]')).toHaveCount(0)
+    await expect(page.getByTestId('reachable')).toBeVisible()
 
     await request.put(`${MOCKS}/control/modes/audience`, { headers: CONTROL, data: { mode: 'empty' } })
     await page.goto('/app/insights')

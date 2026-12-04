@@ -28,7 +28,7 @@ export function PaginationBar({
   return (
     <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3" data-module="pagination-bar">
       <p className="text-sm text-muted-foreground" data-testid="pagination-summary">
-        {page.total ? `Showing ${page.from} to ${page.to} of ${page.total} ${noun}` : `No ${noun}`}
+        {page.total ? `Showing ${page.from.toLocaleString('en-US')} to ${page.to.toLocaleString('en-US')} of ${page.total.toLocaleString('en-US')} ${noun}` : `No ${noun}`}
       </p>
       {sizes.length ? (
         <div className="flex items-center gap-2" role="group" aria-label="Rows per page" data-testid="page-sizes">
@@ -46,7 +46,7 @@ export function PaginationBar({
       ) : null}
       <div className="flex items-center gap-2">
         <span className="text-sm text-muted-foreground">
-          Page {page.page} of {page.pageCount}
+          Page {page.page.toLocaleString('en-US')} of {page.pageCount.toLocaleString('en-US')}
         </span>
         {previous ? (
           <Button variant="outline" size="sm" render={<Link href={previous} rel="prev" />}>

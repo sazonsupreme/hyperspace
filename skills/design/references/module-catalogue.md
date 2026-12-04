@@ -1,13 +1,13 @@
 # Module catalogue
 
-The planned set of modules and the pages they build: 152 modules in 14 categories, and 26 page templates. The design skill reads this file to name, scope and place the next module.
+The planned set of modules and the pages they build: 154 modules in 14 categories, and 26 page templates. The design skill reads this file to name, scope and place the next module.
 
 ## How to read it
 
 - **ID** is the file name in `apps/web/src/modules/` and the value of `data-module`. Use it as written, so the same module is never built twice under two names.
 - **Built from** lists the components it is composed of. All of them are installed in `packages/ui/src/components/`.
 - **Priority:** P0 is needed by almost any prototype (36 modules), P1 by most, P2 only by some.
-- **Status:** `Done` means a first version exists in the repo (32 today). The description is the full intent, so a `Done` module may not do all of it yet. `Building` is partly there. `Planned` is not started.
+- **Status:** `Done` means a first version exists in the repo (36 today). The description is the full intent, so a `Done` module may not do all of it yet. `Building` is partly there. `Planned` is not started.
 - When you build or extend a module, change its status here in the same commit.
 - These are our own arrangements of open-source components. Names and descriptions are generic on purpose: no company, brand or product names.
 
@@ -43,6 +43,9 @@ The planned set of modules and the pages they build: 152 modules in 14 categorie
 | `insight-toggles` | `modules/insight-toggles.tsx` |
 | `search-bar` | the search box inside `modules/table-toolbar.tsx`; not yet its own module |
 | `no-results` | `NoResults` in `modules/table-states.tsx` |
+| `model-filters` | `modules/model-filters.tsx` |
+| `query-statement` | `modules/query-statement.tsx` |
+| `activity-feed` | `modules/activity-feed.tsx` |
 | `empty-state` | `TableEmpty` in `modules/table-states.tsx` |
 | `loading-skeletons` | `TableSkeleton` in `modules/table-states.tsx`, used by the `loading.tsx` of each list; tables only so far |
 | `not-found` | `apps/web/src/app/(app)/not-found.tsx` |
@@ -50,6 +53,7 @@ The planned set of modules and the pages they build: 152 modules in 14 categorie
 | `not-built` | `(shell)/[...screen]/page.tsx` |
 | `toasts` | the `Toaster` in `apps/web/src/app/(app)/layout.tsx`; raise one with `toast.add(...)` from `@hyperspace/ui/components/toast` |
 | `callout` | `modules/callout.tsx` |
+| `suggested-prompts` | `modules/suggested-prompts.tsx` |
 
 Some of these predate the `modules/` folder and live in `apps/web/src/components/`. Leave them there unless a change needs them moved.
 
@@ -177,13 +181,15 @@ Some of these predate the `modules/` folder and live in `apps/web/src/components
 | `search-results` | Search results list | Results of mixed kinds, grouped, with the match highlighted | badge, separator, item | Search results | P1 | Planned |
 | `no-results` | No-results state | Says nothing matched and offers to clear the filters | empty, button | List, Search results | P0 | Done |
 | `sort-menu` | Sort menu | Choose what a list is ordered by | dropdown-menu, button | Card index, Search results | P0 | Planned |
+| `model-filters` | Model filters | Put models to work as filters: hold each model's score to a level, any number at once, kept in the address | card, button-group, button | Report, Dashboard | P1 | Done |
+| `query-statement` | Query statement | The query a screen has formed, written out for reading, with facts about how it ran | card | Report | P1 | Done |
 
 ### Workflow & status
 
 | ID | Module | What it does | Built from | Used in pages | Priority | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | `board` | Board | Records as cards in columns by status | card, badge, avatar, scroll-area | Board | P1 | Planned |
-| `activity-feed` | Activity feed | What happened to a record or a workspace, newest first | avatar, separator, badge, item | Record detail, Home | P1 | Planned |
+| `activity-feed` | Activity feed | What happened to a record or a workspace, newest first | avatar, separator, badge, item | Record detail, Home | P1 | Done |
 | `approval-panel` | Approval panel | Approve or send back, with a required note | card, button, textarea, dialog | Review and approval | P1 | Planned |
 | `status-stepper` | Status stepper | Where a record is on its path, such as draft, in review, live | badge, separator | Record detail, Review and approval | P1 | Planned |
 | `task-checklist` | Task checklist | Things to do on a record, ticked off as they are done | checkbox, label, progress | Record detail | P2 | Planned |
@@ -245,7 +251,7 @@ Some of these predate the `modules/` folder and live in `apps/web/src/components
 | --- | --- | --- | --- | --- | --- | --- |
 | `chat-thread` | Chat thread | A conversation of messages from a person and an assistant | avatar, message, message-scroller, bubble | Assistant | P1 | Planned |
 | `prompt-composer` | Prompt composer | Where a person types a request, with send and attach | textarea, button, input-group, attachment | Assistant | P1 | Planned |
-| `suggested-prompts` | Suggested prompts | Example requests a person can pick to start | button, badge | Assistant, Home | P1 | Planned |
+| `suggested-prompts` | Suggested prompts | Example requests a person can pick to start | button, badge | Assistant, Home | P1 | Done |
 | `answer-card` | Answer card | A generated answer with the sources it drew on | card, badge, collapsible | Assistant, Search results | P1 | Planned |
 | `chat-canvas` | Chat and canvas | Conversation on one side and the thing being made on the other | card, tabs, resizable | Assistant | P1 | Planned |
 | `working-indicator` | Working indicator | Shows the assistant is working, and on what | skeleton, spinner | Assistant | P2 | Planned |
@@ -292,7 +298,7 @@ Each page is an arrangement of modules for one job. Copy a `Done` or `Building` 
 | `form` | Form | Create or edit one record | Page header, Form section, Validation summary, Form actions bar, Confirm dialog | Planned |
 | `wizard-page` | Wizard | A long task in steps | Step indicator, Wizard, Option cards, Validation summary, Success panel | Planned |
 | `dashboard` | Dashboard | The numbers at a glance, with insights that switch on and off | Page header, Dashboard filter bar, Insight toggles, Stat row, Dashboard grid, Line chart card, Bar chart card, Ranked list | Building |
-| `report` | Report | One question answered with charts and the rows behind them | Page header, Date range field, Line chart card, Comparison table, Data table | Planned |
+| `report` | Report | One question answered with charts and the rows behind them | Page header, Suggested prompts, Dashboard filter bar, Model filters, Query statement, Stat row, Line chart card, Bar chart card, Data table, Date range field, Comparison table | Building |
 | `board-page` | Board | Work moving through stages | Page header, Filter chips, Board, Detail drawer, Avatar stack | Planned |
 | `schedule` | Schedule | What happens when | Page header, Month calendar, Upcoming list, Detail drawer | Planned |
 | `review` | Review and approval | Check a change and decide on it | Change summary card, Diff view, Preview pane, Approval panel, Comment thread, Status stepper | Planned |
@@ -314,9 +320,11 @@ Pages in the repo to copy, all under `apps/web/src/app/(app)/app/(shell)/`:
 
 | Template | Example | What it shows |
 | --- | --- | --- |
-| `list` | `items/page.tsx` | The plain list: search, filters, sorting, pages, rows per page |
+| `list` | `items/page.tsx` | The plain list: search, filters, sorting, pages, rows per page. It has no place in the sidebar: open it at `/app/items` |
 | `list` | `members/(list)/page.tsx` | The full list: all of the above, plus row selection, a bulk action, row actions, and a table or cards view |
 | `dashboard` | `insights/page.tsx` | Filters, insight switches, a stat row, two bar charts, a line chart and a ranked list |
+| `dashboard` | `activity/page.tsx` | A period and a segment, switches for the kinds of event, a stat row, two charts, and a paged activity feed |
+| `report` | `explore/page.tsx` | A query workbench over a large set of rows: suggested questions, a builder, model filters, the query written out, the answer as a chart and a table, and sample rows |
 | `record-detail` | `members/[id]/page.tsx` | A record header, switches for its parts, a stat row, a ranked list and a description list |
 | `home` | `page.tsx` | A callout, a stat row and a card for each screen the role can reach |
 

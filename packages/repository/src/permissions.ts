@@ -20,14 +20,13 @@ export const canUseBackOffice = (role: Role | undefined): boolean => role === 'a
 /** act: at least one write action there. read: read-only. hidden: no nav item, and the URL shows the permission-denied page. */
 export type Level = 'act' | 'read' | 'hidden'
 
-export type NavGroup = 'home' | 'workspace' | 'insights' | 'review' | 'settings'
+export type NavGroup = 'home' | 'insights' | 'workspace' | 'settings'
 
 /** What each role sees in the app, group by group. */
 export const GROUP_ACCESS: Record<NavGroup, Record<Role, Level>> = {
   home: { admin: 'act', editor: 'act', reviewer: 'act', viewer: 'act' },
-  workspace: { admin: 'act', editor: 'act', reviewer: 'read', viewer: 'read' },
   insights: { admin: 'act', editor: 'act', reviewer: 'read', viewer: 'read' },
-  review: { admin: 'read', editor: 'read', reviewer: 'act', viewer: 'hidden' },
+  workspace: { admin: 'act', editor: 'act', reviewer: 'read', viewer: 'read' },
   settings: { admin: 'act', editor: 'hidden', reviewer: 'hidden', viewer: 'hidden' },
 }
 

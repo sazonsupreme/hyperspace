@@ -33,28 +33,28 @@ test.describe('signing in', () => {
 })
 
 test.describe('what each role sees', () => {
-  test('an editor sees the workspace, insights and review, not settings or the back office', async ({ page }) => {
+  test('an editor sees the insights screens, not settings or the back office', async ({ page }) => {
     await signIn(page, 'editor')
-    expect(await navIds(page)).toEqual(['home', 'items', 'insights', 'members', 'review-queue'])
+    expect(await navIds(page)).toEqual(['home', 'insights', 'members', 'activity', 'explore'])
   })
 
-  test('a viewer sees the workspace and insights only', async ({ page }) => {
+  test('a viewer sees the same screens, to read', async ({ page }) => {
     await signIn(page, 'viewer')
-    expect(await navIds(page)).toEqual(['home', 'items', 'insights', 'members'])
+    expect(await navIds(page)).toEqual(['home', 'insights', 'members', 'activity', 'explore'])
   })
 
   test('an admin sees everything, and the link to the back office', async ({ page }) => {
     await signIn(page, 'admin')
-    expect(await navIds(page)).toEqual(['home', 'items', 'insights', 'members', 'review-queue', 'preferences', 'back-office'])
+    expect(await navIds(page)).toEqual(['home', 'insights', 'members', 'activity', 'explore', 'preferences', 'back-office'])
   })
 })
 
 test.describe('screens', () => {
   test('a screen with no page yet says so, and says what the role will be able to do', async ({ page }) => {
-    await signIn(page, 'editor')
-    await page.locator('[data-nav="review-queue"]').click()
-    await expect(page).toHaveURL(/\/app\/review$/)
-    await expect(page.getByTestId('not-built-yet')).toContainText('Your role will be able to read it.')
+    await signIn(page, 'admin')
+    await page.locator('[data-nav="preferences"]').click()
+    await expect(page).toHaveURL(/\/app\/settings$/)
+    await expect(page.getByTestId('not-built-yet')).toContainText('Your role will be able to work in it.')
     await expectAccessible(page)
   })
 
@@ -63,6 +63,13 @@ test.describe('screens', () => {
     await page.goto('/app/settings')
     await expect(page.getByTestId('permission-denied')).toContainText("You don't have access to Preferences")
     await expectAccessible(page)
+  })
+
+  test('a screen with no place in the sidebar still opens by its address', async ({ page }) => {
+    await signIn(page, 'viewer')
+    await expect(page.locator('[data-nav="items"]')).toHaveCount(0)
+    await page.goto('/app/items')
+    await expect(page.getByRole('heading', { name: 'Items' })).toBeVisible()
   })
 
   test('an address that is no screen is not found', async ({ page }) => {
@@ -74,7 +81,7 @@ test.describe('screens', () => {
 
   test('every registry route lands on itself', async ({ page }) => {
     await signIn(page, 'admin')
-    for (const id of ['items', 'insights', 'members', 'review-queue', 'preferences']) {
+    for (const id of ['insights', 'members', 'activity', 'explore', 'preferences']) {
       await page.goto('/app')
       const link = page.locator(`[data-nav="${id}"]`)
       const href = await link.getAttribute('href')

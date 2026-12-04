@@ -4,6 +4,9 @@ export const CONTRACT_VERSION = "1.0.0"
 
 export type SchemaName =
   | "common/defs"
+  | "objects/activity-event"
+  | "objects/activity-query"
+  | "objects/activity-result"
   | "objects/catalog-item"
   | "objects/member"
   | "objects/user"
@@ -40,6 +43,252 @@ export const schemas: Record<SchemaName, JsonSchema> = {
         "maxLength": 64
       }
     }
+  },
+  "objects/activity-event": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://hyperspace.invalid/schemas/objects/activity-event.schema.json",
+    "x-stability": "draft",
+    "title": "ActivityEvent",
+    "description": "One thing a member did, as a mock partner system records it. An example of a large set of rows that is counted where it lives, not fetched whole.",
+    "type": "object",
+    "properties": {
+      "id": {
+        "type": "string",
+        "pattern": "^event-[0-9]{6}-SYNTHETIC$",
+        "maxLength": 32
+      },
+      "memberId": {
+        "type": "string",
+        "pattern": "^member-[0-9]{4}-SYNTHETIC$",
+        "maxLength": 32
+      },
+      "type": {
+        "description": "What the member did.",
+        "enum": [
+          "visit",
+          "search",
+          "view",
+          "save",
+          "share",
+          "message-open"
+        ]
+      },
+      "channel": {
+        "description": "Where they did it.",
+        "enum": [
+          "web",
+          "mobile",
+          "email"
+        ]
+      },
+      "topic": {
+        "description": "What it was about.",
+        "enum": [
+          "travel",
+          "dining",
+          "music",
+          "fitness",
+          "home",
+          "technology",
+          "outdoors",
+          "reading"
+        ]
+      },
+      "occurredAt": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "required": [
+      "id",
+      "memberId",
+      "type",
+      "channel",
+      "topic",
+      "occurredAt"
+    ],
+    "unevaluatedProperties": false
+  },
+  "objects/activity-query": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://hyperspace.invalid/schemas/objects/activity-query.schema.json",
+    "x-stability": "draft",
+    "title": "ActivityQuery",
+    "description": "A question asked of the activity events: what to count, how to split it, and which rows to keep. The partner does the counting and sends back the answer, never the rows.",
+    "type": "object",
+    "properties": {
+      "days": {
+        "description": "How far back to look from the end of the data.",
+        "enum": [
+          7,
+          14,
+          30
+        ]
+      },
+      "measure": {
+        "description": "What to count.",
+        "enum": [
+          "events",
+          "members",
+          "events-per-member"
+        ]
+      },
+      "groupBy": {
+        "description": "How to split the count.",
+        "enum": [
+          "type",
+          "channel",
+          "topic",
+          "segment",
+          "region",
+          "day"
+        ]
+      },
+      "types": {
+        "description": "Keep only these kinds of event. Leave out for all of them.",
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "enum": [
+            "visit",
+            "search",
+            "view",
+            "save",
+            "share",
+            "message-open"
+          ]
+        }
+      },
+      "segment": {
+        "description": "Keep only events by members in this segment.",
+        "enum": [
+          "new",
+          "active",
+          "lapsing",
+          "dormant"
+        ]
+      },
+      "models": {
+        "description": "Keep only events by members a model scores at or above a level.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "enum": [
+                "likely-to-return",
+                "prefers-mobile",
+                "responds-to-email",
+                "deal-seeker",
+                "at-risk"
+              ]
+            },
+            "min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "key",
+            "min"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "sample": {
+        "description": "Send back some of the matching rows as well, newest first.",
+        "type": "object",
+        "properties": {
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 50
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "size",
+          "offset"
+        ],
+        "unevaluatedProperties": false
+      }
+    },
+    "required": [
+      "days",
+      "measure",
+      "groupBy"
+    ],
+    "unevaluatedProperties": false
+  },
+  "objects/activity-result": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://hyperspace.invalid/schemas/objects/activity-result.schema.json",
+    "x-stability": "draft",
+    "title": "ActivityResult",
+    "description": "The answer to an activity query.",
+    "type": "object",
+    "properties": {
+      "scanned": {
+        "description": "How many rows the partner looked at.",
+        "type": "integer",
+        "minimum": 0
+      },
+      "matched": {
+        "description": "How many rows passed every filter.",
+        "type": "integer",
+        "minimum": 0
+      },
+      "members": {
+        "description": "How many different members those rows belong to.",
+        "type": "integer",
+        "minimum": 0
+      },
+      "groups": {
+        "description": "The count for each value of the split. Days come oldest first, with no gaps.",
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "key": {
+              "type": "string"
+            },
+            "value": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "key",
+            "value"
+          ],
+          "unevaluatedProperties": false
+        }
+      },
+      "sample": {
+        "type": "array",
+        "items": {
+          "$ref": "./activity-event.schema.json"
+        }
+      },
+      "tookMs": {
+        "description": "How long the partner took, in milliseconds.",
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "required": [
+      "scanned",
+      "matched",
+      "members",
+      "groups",
+      "sample",
+      "tookMs"
+    ],
+    "unevaluatedProperties": false
   },
   "objects/catalog-item": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
