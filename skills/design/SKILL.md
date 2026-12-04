@@ -26,11 +26,19 @@ Build from the largest piece that fits, and only drop a level when nothing there
 
 Asked to restyle one element, go to the lowest level that owns it: a colour is the theme, a button's shape is a component prop, the order of a toolbar is its module.
 
+## Handling a design request
+
+1. **Place it.** Say which level the request touches: the theme, a component prop, a module, or a page's arrangement. A change to a module or the theme shows on every screen that uses it, so say that before making it.
+2. **Name the pieces.** Before building, list the page template, the modules and the components you will use, and which modules are new. Take names from the catalogue (below) so nothing is built twice.
+3. **Build the smallest change** that answers the request, then rebuild.
+4. **Show it.** Give the person screenshots at laptop width in light and dark, or the address to open. Say what you changed and what you left alone.
+5. **Take feedback one change at a time**, at the level it belongs to. "Make this table denser" is the module; "make everything denser" is the theme.
+
 ## What you have
 
 | Piece | Where | Notes |
 | --- | --- | --- |
-| Modules | `apps/web/src/modules/` | Our own clusters of components. The list is below |
+| Modules | `apps/web/src/modules/` | Our own clusters of components. The built ones are listed below; the full planned set is in `references/module-catalogue.md` |
 | Components | `packages/ui/src/components/` | The full shadcn/ui set, 63 files, style `base-nova`, on Base UI primitives |
 | Theme | `packages/ui/src/styles/globals.css` | Tailwind CSS 4, design tokens as CSS variables, light and dark |
 | Icons | `lucide-react` | Import as `SomethingIcon`, always with `aria-hidden="true"` |
@@ -90,18 +98,31 @@ Import each from `@/modules/<file>`. Every one takes plain data as props and fet
 
 The helpers in `apps/web/src/list-query.ts` go with them: `first`, `matches`, `compareBy`, `paginate` and `hrefWith`. They keep a list's search, filter, sort and page in the address, so a view can be linked to and reloaded.
 
-**The page to copy for any list:** `apps/web/src/app/(app)/app/(shell)/items/page.tsx`. It reads the address, fetches through `@/data`, and hands the result to the modules above. A new list screen is that file with its own columns, statuses and data function.
+**The page to copy for any list:** `apps/web/src/app/(app)/app/(shell)/items/page.tsx`. It reads the address, fetches through `@/data`, and hands the result to the modules above. A new list screen is that file with its own columns, statuses and data function. Where the data comes from, and what the page does when it is empty or fails, is the `/data` skill's recipe 7.
+
+## The module catalogue
+
+`references/module-catalogue.md`, beside this file, is the planned set: 150 modules in 14 categories and 26 page templates, each with an ID, what it does, the components it is built from, the pages that use it, a priority and a status. Read it when:
+
+- a request needs a module that is not built yet. Use the catalogue's ID and description, so the same thing is never built twice under two names;
+- asked for a whole screen. Find its page template and build the modules it lists, P0 first;
+- asked what could be built next, or what a kind of screen needs.
+
+If the request is for something the catalogue does not have, add a row for it in the right category before building.
 
 ## Add a module
 
 Make one when the same cluster of components is about to be written a second time, or when a screen needs a piece that other screens will need too.
 
-1. One file in `apps/web/src/modules/`, named for what it does (`stat-card.tsx`), exporting a component with the same name in capitals (`StatCard`).
+1. One file in `apps/web/src/modules/`, named with its ID from the catalogue (`stat-card.tsx`), exporting a component with the same name in capitals (`StatCard`).
 2. Props in, markup out. A module never fetches, never imports Payload or `@/data`, and holds no knowledge of one kind of record: the screen passes labels, values and addresses.
 3. Navigation is by address: take an `href`, or a function that builds one, and render a link. That keeps the state in the address and the module free of browser code. Add `'use client'` only for something that truly needs it, such as an open menu.
 4. Build it from components in `packages/ui`. The full set is installed, so pick from the table above. Never restyle a component inside a module by copying its file: pass props and classes.
 5. Give its outer element `data-module="<file name>"`, so a test or a person can find it.
 6. Use it in a real screen, and cover that screen with a browser test that calls `expectAccessible(page)` in each of the module's states.
+7. Add it to the "Modules you can use today" table above, and set its status to `Done` in the catalogue, in the same commit.
+
+Modules are our own arrangements of the open-source components. shadcn's own open-source blocks are a fair starting point for an arrangement. Never copy a paid or licensed block, template or kit from another site into this repo, in whole or reworked: build the module from the components instead.
 
 ## Add a screen
 
@@ -114,17 +135,18 @@ Three small changes. The sidebar, breadcrumb and permission-denied page follow f
    import type { Metadata } from 'next'
    import { PermissionDenied } from '@/components/permission-denied'
    import { screenAccess } from '@/data'
+   import { PageHeader } from '@/modules/page-header'
 
-   export const metadata: Metadata = { title: 'Items' }
+   export const metadata: Metadata = { title: 'Reports' }
 
-   export default async function ItemsPage() {
-     const access = await screenAccess('items')
+   export default async function ReportsPage() {
+     const access = await screenAccess('reports')
      if (!access.allowed) return <PermissionDenied screen={access.screen.label} />
 
      return (
        <>
-         <h1 className="text-lg font-semibold">Items</h1>
-         {/* the screen */}
+         <PageHeader title="Reports" description="One line on what this screen is for." />
+         {/* modules, then components for what is left */}
        </>
      )
    }
@@ -194,7 +216,8 @@ Layout rules the shell already follows:
 
 - Pages and layouts are server components. They fetch through `@/data` and pass plain data down.
 - Add `'use client'` only to a component that needs state, effects or browser events.
-- Components never import Payload or the repository. They get data as props, or call a server action. A test enforces this.
+- Screens, modules and components never import Payload or the repository. A test enforces this.
+- Modules also never import `@/data`: they get data as props. Only pages and the shell's own components (the sidebar, the account menu) call it.
 
 ## Change the look
 
@@ -217,7 +240,7 @@ Do not add a company's logo, brand colours, fonts or design-system assets. Use t
 
 ## Check your work
 
-1. `pnpm test:unit` covers the registry, the permission table and the import boundaries.
+1. `pnpm typecheck` and `pnpm test:unit`. The unit tests cover the registry, the permission table, the list helpers and the import boundaries for screens, modules and components.
 2. `pnpm stack up` rebuilds the app when the code changed. The stack runs the production build, so there is no hot reload: rebuild to see a change.
 3. Open the screen in a browser at laptop width, in light and dark, signed in as a role that can act on it and one that can only read it.
 4. Add or extend a browser test in `tests/e2e/specs/`, then run `pnpm e2e`.

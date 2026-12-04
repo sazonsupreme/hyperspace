@@ -111,6 +111,21 @@ else
   note "dependencies" "Not installed yet. Next step: pnpm install"
 fi
 
+# ---- room on the disk ----------------------------------------------------------
+# A running copy takes about 1.5 GB: dependencies, the build and the database.
+free_kb=$(df -Pk . 2>/dev/null | awk 'NR==2 {print $4}')
+case "$free_kb" in
+  '' | *[!0-9]*) ;;
+  *)
+    free_gb=$((free_kb / 1048576))
+    if [ -d node_modules ] || [ "$free_kb" -ge 2097152 ]; then
+      ok "disk" "${free_gb} GB free"
+    else
+      bad "disk" "Only ${free_gb} GB free here. A copy needs about 1.5 GB: free up to 2 GB first."
+    fi
+    ;;
+esac
+
 echo
 if [ "$missing" = "0" ]; then
   echo "Ready. Next: pnpm install, pnpm stack up, pnpm stack seed, pnpm smoke."

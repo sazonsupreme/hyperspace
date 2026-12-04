@@ -1,6 +1,6 @@
 ---
 name: data
-description: Configure the data side of a Hyperspace prototype - contracts, generated types, synthetic seed data, stored collections, roles and permissions, and mock partner systems. Use when someone asks to add, change or model data, content types, fields, users, roles, seed data or an integration stand-in.
+description: Configure the data side of a Hyperspace prototype - contracts, generated types, synthetic seed data, stored collections, roles and permissions, mock partner systems, and the data functions that feed screens and modules. Use when someone asks to add, change or model data, content types, fields, users, roles, seed data or an integration stand-in, or to get data onto a screen.
 ---
 
 # Data in Hyperspace
@@ -13,9 +13,13 @@ Data moves through five layers. Change them in this order, and run the check aft
 | 2. Types | `packages/schema/src/generated/` | TypeScript generated from the contracts. Never edited by hand |
 | 3. Seed | `packages/seed/src/index.ts` | One deterministic synthetic dataset |
 | 4. Repository | `packages/repository/` | What is stored (Payload collections on Postgres), who may do what, and the seed loader |
-| 5. Data module | `apps/web/src/data/` | The only code in the app that reads or writes the repository |
+| 5. Data functions | `apps/web/src/data/` | The only code in the app that reads or writes the repository or calls a partner system |
 
 Mock partner systems sit beside these, in `services/mocks/`.
+
+Above layer 5 is the screen. A page calls a data function and hands the plain result to modules, which draw it and fetch nothing themselves. Building the screen is the `/design` skill's job; recipe 7 covers the handover.
+
+The word "module" means a UI cluster in `apps/web/src/modules/`. To avoid confusion, the files in `apps/web/src/data/` are called data functions here.
 
 ## Before you start
 
@@ -69,9 +73,23 @@ Migrations are forward only. Never edit one that has been applied; add a new one
 
 ## 4. Read and write it from a screen
 
-1. Add a file under `apps/web/src/data/` that starts with `import 'server-only'`.
-2. Get the session first (`getSession()` or the `screenAccess` gate), then go through `asUser(payload, session.user)` from `data/as-user.ts`. It binds every call to the signed-in user with access control on.
-3. Export plain functions that return plain data. Screens and components import those, never Payload.
+Every data function lives in a file under `apps/web/src/data/` that starts with `import 'server-only'`, and exports plain functions that return plain data. Screens import those, never Payload and never `fetch` to a partner.
+
+**From the repository** (a collection):
+
+1. Get the session first (`getSession()` or the `screenAccess` gate).
+2. Go through `asUser(payload, session.user)` from `data/as-user.ts`. It binds every call to the signed-in user with access control on.
+
+**From a partner system** (a mock): copy `apps/web/src/data/catalog.ts`.
+
+1. Check the session first, and return a signed-out result when there is none.
+2. Call the partner over HTTP at `HS_MOCKS_URL`, with no caching and a timeout, the way a real system would be called.
+3. Check every record against its contract with `isValid('objects/<name>', record)` and leave out any that fail. Never show a record as it came.
+4. Never throw to the screen. Return a result the page can branch on:
+
+   ```ts
+   export type CatalogResult = { ok: true; items: CatalogItem[] } | { ok: false; reason: 'signed-out' | 'unavailable' }
+   ```
 
 Payload's Local API skips access control unless a call names the user and says `overrideAccess: false`. `asUser` does both. Calling `payload.find(...)` directly from a screen would bypass every role, and `apps/web/test/boundaries.test.ts` fails if a screen or component imports Payload.
 
@@ -99,8 +117,51 @@ For data that would come from a system you cannot or should not connect to.
 2. Add `services/mocks/src/<partner>.ts` with a small store class. Follow `catalog.ts`: it holds state, bumps a version on each change and refuses a stale edit.
 3. In `services/mocks/src/app.ts`, add the partner's name to `PARTNERS`, create its store, and register its routes under `/partners/<partner>`. Honour the modes in a `preHandler`, as the catalog does.
 4. Add tests in `services/mocks/test/`.
+5. Add its data function in `apps/web/src/data/` (recipe 4, from a partner system).
 
 Every mock supports five modes, set through the control endpoint: `normal`, `slow`, `down`, `conflict` and `empty`. The control endpoint needs the `x-hs-control` header and is a test hook only. Nothing in the app's own flows may call it.
+
+The modes are how a screen is shown in each of its states without changing any code. With the stack up:
+
+```sh
+# The catalog stops answering: the screen should show its error state.
+curl -X PUT http://127.0.0.1:4010/control/modes/catalog -H 'x-hs-control: local-control-only' -H 'content-type: application/json' -d '{"mode":"down"}'
+# Put every partner back to normal.
+curl -X POST http://127.0.0.1:4010/control/reset -H 'x-hs-control: local-control-only'
+```
+
+`empty` shows the nothing-here-yet state and `slow` shows loading. The browser tests do the same through `request.put(...)`: see `tests/e2e/specs/items.spec.ts`.
+
+## 7. Hand the data to a screen
+
+The example to copy is the Items page, `apps/web/src/app/(app)/app/(shell)/items/page.tsx`, which shows the catalog as a list.
+
+1. The page calls one data function and branches on the result. Each branch has a module ready for it:
+
+   | The data function returned | The page shows |
+   | --- | --- |
+   | `ok: false` | `TableError`, in plain words, with a retry link |
+   | `ok: true` with no records | `TableEmpty` |
+   | Records, but none match the search or filter | `NoResults`, with a link that clears them |
+   | Records | `TableToolbar`, `DataTable` and `PaginationBar` |
+
+2. Search, filter, sort and page live in the address (`?q=`, `?status=`, `?sort=`, `?dir=`, `?page=`), so a view can be linked to and reloaded. The helpers in `apps/web/src/list-query.ts` do the work: `first`, `matches`, `compareBy`, `paginate` and `hrefWith`.
+3. The page, not the module, knows what the data means. For a status field, map each value in the contract's enum to a label and a tone for `StatusBadge`:
+
+   ```ts
+   const STATUS: Record<CatalogItem['status'], { label: string; tone: Tone }> = {
+     active: { label: 'Active', tone: 'positive' },
+     draft: { label: 'Draft', tone: 'neutral' },
+     retired: { label: 'Retired', tone: 'info' },
+   }
+   ```
+
+   Typed this way, adding a value to the contract fails the type-check until the screen says how to show it.
+4. Stored names carry the word SYNTHETIC. Show them with `shown(name)` from `@/display`.
+5. The Items page filters and sorts in memory, which suits a prototype's few dozen records. For a large collection, do it in the data function instead: pass the search, sort and page to Payload's `where`, `sort`, `limit` and `page`.
+6. Seed enough records to show the screen working. A list needs more than one page of them, and at least one record in each status.
+
+For the modules themselves, and for building a new one, use the `/design` skill.
 
 ## Check your work
 
@@ -108,6 +169,7 @@ Every mock supports five modes, set through the control endpoint: `normal`, `slo
 | --- | --- |
 | Any change to contracts, seed, mocks or permissions | `pnpm test:unit` |
 | A collection or migration | `pnpm stack up`, then `pnpm stack seed` and `pnpm smoke` |
+| A data function or a screen that uses one | `pnpm stack up`, then `pnpm e2e`, with a browser test for the working, empty and failed states |
 | Everything, before saying it is done | `pnpm verify` (needs the stack up) |
 
 ## Rules
@@ -115,4 +177,5 @@ Every mock supports five modes, set through the control endpoint: `normal`, `slo
 - **Synthetic data only.** No real customer, company, product or policy data, and no real credentials or endpoints, anywhere in the repo.
 - **Contracts before code.** Change the schema first and let the generated types and tests show what else must change.
 - **Never edit generated files** (`packages/schema/src/generated/`, `apps/web/src/payload-types.ts`). Regenerate them.
-- **One door to the repository.** Only `apps/web/src/data/` talks to Payload.
+- **One door to the data.** Only `apps/web/src/data/` talks to Payload or to a partner system. Pages and the shell's own components call it; modules never do.
+- **Check what comes in.** A record from a partner is validated against its contract before a screen sees it.
