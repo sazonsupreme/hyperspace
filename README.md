@@ -78,6 +78,18 @@ If you have `make`, the same commands work as `make up`, `make seed`, `make test
 
 Ports, all on 127.0.0.1: the app on 3000, the mocks on 4010, Postgres on 5440. Change them in `.env` (copy `.env.example`).
 
+## Skills for your coding agent
+
+The repo ships three skills, so an agent can do the work with you. They live in `skills/` and are linked into `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex), so both tools find them when you open the repo.
+
+| Skill | Ask it to |
+| --- | --- |
+| `/install` | Check this machine, say exactly what you must install by hand and what comes with the stack, then install and start everything |
+| `/data` | Add or change contracts, seed data, stored collections, roles and permissions, and mock partner systems |
+| `/design` | Add a screen, use or add shadcn/ui components, lay out pages and forms, change the theme, and keep it accessible |
+
+In Claude Code, type the name with a slash. In Codex, pick the skill from the skills list or just describe the task. No agent? Each one is a plain guide you can read: `skills/<name>/SKILL.md`.
+
 ## Add your first screen
 
 1. Add one entry to `apps/web/src/navigation/registry.ts`.
