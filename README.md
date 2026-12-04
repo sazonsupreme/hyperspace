@@ -1,8 +1,20 @@
 # Hyperspace
 
-A full TypeScript starter for prototypes. It boots a working app on day one: sign-in, roles, a navigation shell, a back office, a database, mock partner systems and tests. Everything runs on your own machine, on synthetic data only.
+**The default stack for turning an idea into working software, fast.** Modern open-source components, already wired together, to create, manage and display data and content.
 
-**No Docker and no admin rights needed.** Postgres arrives with `pnpm install` and runs from this folder as you.
+## Why it exists
+
+Good ideas stall in two places. Either they stay a slide deck that only pretends to be software, or they wait months for a big platform to make room for them.
+
+Hyperspace is the third option. It's a working product on day one, built from open-source parts you can swap, running on your own laptop in minutes. Think speedboat, not cruise ship.
+
+- **Create.** Define your data as contracts, generate the types, and build screens from a ready component library.
+- **Manage.** A content repository and back office with sign-in, roles and access rules already in place.
+- **Display.** An app shell with role-aware navigation, so every new screen is one entry and one folder.
+
+It also brings what a demo needs to be believed: a real database, stand-ins for the systems you'd integrate with, a synthetic dataset, and tests that prove it works.
+
+**No Docker and no admin rights needed.** Postgres arrives with `pnpm install` and runs from this folder as you. Everything is synthetic data, and every component carries a permissive licence.
 
 ## What you need
 
