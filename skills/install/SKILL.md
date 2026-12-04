@@ -1,6 +1,6 @@
 ---
 name: install
-description: Install and start the Hyperspace stack on this machine, with no Docker and no admin rights. Use when someone asks to install, set up, start, run or repair Hyperspace, or asks what they need to install themselves.
+description: Install and start the Hyperspace stack on this machine, with no Docker and no admin rights. Use this first, before any other work in this repo, whenever the stack is not yet installed or not running here. Also use it when someone asks to install, set up, start, run, update, repair or remove Hyperspace, or asks what they need to install themselves.
 ---
 
 # Install Hyperspace

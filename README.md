@@ -2,6 +2,8 @@
 
 **The default stack for turning an idea into working software, fast.** Modern open-source components, already wired together, to create, manage and display data and content.
 
+> **Coding agents (Claude Code, Codex and others):** do not start with the commands on this page. Clone this repo, open the clone as your working folder, then read `AGENTS.md` and follow `skills/install/SKILL.md`. It checks the machine before it installs anything.
+
 ## Why it exists
 
 Good ideas stall in two places. Either they stay a slide deck that only pretends to be software, or they wait months for a big platform to make room for them.
@@ -21,14 +23,20 @@ It also brings what a demo needs to be believed: a real database, stand-ins for 
 - macOS or Linux
 - **Node.js 24** and **pnpm 10**
 - git (or download this repo as a zip from GitHub)
+- About 2 GB of free disk. A running copy uses about 1.5 GB
 
 No admin rights? Download the Node 24 `.tar.gz` for your machine from nodejs.org, unpack it in your home folder, and add its `bin` folder to your `PATH`. Then run `corepack enable` to get pnpm.
 
 ## Install and run
 
+**With a coding agent (the easy way):** give it this repo's URL and say "install Hyperspace". It clones the repo and follows the install skill, which checks your machine first, tells you what only you can install, and then does the rest. Already cloned? Open the folder in Claude Code or Codex and type `/install`.
+
+**By hand:**
+
 ```sh
-git clone <this repo> hyperspace
+git clone https://github.com/sazonsupreme/hyperspace.git hyperspace
 cd hyperspace
+sh skills/install/scripts/preflight.sh   # checks Node, pnpm, ports and disk; changes nothing
 pnpm install        # a few minutes the first time
 pnpm stack up       # starts Postgres, builds the app, starts everything
 pnpm stack seed     # loads the synthetic demo users
@@ -67,7 +75,8 @@ If you have `make`, the same commands work as `make up`, `make seed`, `make test
 | Path | What it is |
 | --- | --- |
 | `apps/web` | The app: Next.js, with shadcn/ui screens and Payload CMS in one process. Sign-in, a sidebar shell, role-aware navigation, Home, a 404 and a permission-denied page. The back office is at `/admin` |
-| `packages/ui` | shadcn/ui components on Base UI and Tailwind CSS 4 |
+| `apps/web/src/modules` | Modules: our own clusters of components, such as a table toolbar. The Items page is a working list built from them, with search, filters, sorting and pages |
+| `packages/ui` | The full shadcn/ui component set (63 components) on Base UI and Tailwind CSS 4 |
 | `packages/repository` | The Payload config, collections, the permission table and the seed loader |
 | `packages/schema` | JSON Schema contracts, generated types and a compatibility check |
 | `packages/seed` | One deterministic synthetic dataset |
@@ -75,18 +84,20 @@ If you have `make`, the same commands work as `make up`, `make seed`, `make test
 | `services/mocks` | Stand-ins for partner systems, with failure modes you can switch on |
 | `tests/e2e` | Browser tests with an accessibility check |
 | `scripts/` | The stack runner, the health check and the licence check |
+| `skills/` | Three skills for coding agents: install, data and design |
+| `AGENTS.md`, `CLAUDE.md` | What a coding agent reads first when it opens the repo |
 
 Ports, all on 127.0.0.1: the app on 3000, the mocks on 4010, Postgres on 5440. Change them in `.env` (copy `.env.example`).
 
 ## Skills for your coding agent
 
-The repo ships three skills, so an agent can do the work with you. They live in `skills/` and are linked into `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex), so both tools find them when you open the repo.
+The repo ships three skills, so an agent can do the work with you. They live in `skills/` and are linked into `.claude/skills/` (Claude Code) and `.agents/skills/` (Codex), so both tools find them when you open the repo. `AGENTS.md` tells an agent to start with install, then pick the skill that fits the request.
 
 | Skill | Ask it to |
 | --- | --- |
-| `/install` | Check this machine, say exactly what you must install by hand and what comes with the stack, then install and start everything |
-| `/data` | Add or change contracts, seed data, stored collections, roles and permissions, and mock partner systems |
-| `/design` | Add a screen, use or add shadcn/ui components, lay out pages and forms, change the theme, and keep it accessible |
+| `/install` | Check this machine, say exactly what you must install by hand and what comes with the stack, then install and start everything. Also updates, repairs or removes a copy. **Use it first** |
+| `/data` | Add or change contracts, seed data, stored collections, roles and permissions, and mock partner systems, and get data onto a screen |
+| `/design` | Build screens from three levels: pages, our modules, and the shadcn/ui components. Add a screen or a module, change the theme, and keep it accessible. Includes a catalogue of 150 planned modules and 26 page templates |
 
 In Claude Code, type the name with a slash. In Codex, pick the skill from the skills list or just describe the task. No agent? Each one is a plain guide you can read: `skills/<name>/SKILL.md`.
 
@@ -107,11 +118,13 @@ The sidebar, the breadcrumb and the permission-denied page pick it up from there
 
 ## Status of this version
 
-Checked on Linux from a fresh clone, without Docker:
+Checked on Linux (x64) from a fresh clone, without Docker:
 
 - install, `pnpm stack up`, seed and the health check (`pnpm smoke`, 8 of 8)
-- `pnpm verify`: generated code, types, licences and all 59 tests, including the ones that use Postgres
-- the browser tests (`pnpm e2e`, 14 of 14), with the accessibility check
+- `pnpm verify`: generated code, types, licences and all 66 tests, including the ones that use Postgres
+- the browser tests (`pnpm e2e`, 21 of 21), with the accessibility check
 - stop and start with the data kept, and a full `pnpm stack reset`
 
-Not yet checked: a run on macOS. Container files are not included yet.
+Checked on macOS (Apple silicon, Node 24.13) from a fresh clone: the preflight, install, `pnpm stack up`, seed and the health check (8 of 8).
+
+Not yet checked: `pnpm verify` and the browser tests on macOS; Intel Macs, Linux on ARM and Windows under WSL2; the skills inside a live Codex session. The 40 components beyond those the shell and modules use compile in the production build but are not yet used by a screen, so they have not been through the browser tests. Container files are not included.
