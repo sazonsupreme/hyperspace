@@ -51,20 +51,28 @@ fi
 # ---- Node.js: 24 is the tested version ----------------------------------------
 tested_node=24
 have_node=0
+own_node=0
+get_node="Get the repo's own copy, which needs no admin rights and touches nothing outside this folder (ask first: it downloads about 50 MB):   sh skills/install/scripts/get-node.sh"
+# The repo's own Node.js, put in .tools/node by get-node.sh, comes first when it is there.
+if [ -x .tools/node/bin/node ]; then
+  PATH="$PWD/.tools/node/bin:$PATH"
+  export PATH
+  own_node=1
+fi
 if command -v node >/dev/null 2>&1; then
-  node_version=$(node -v)
+  node_version=$(node -v 2>/dev/null)
   node_major=$(major "$node_version")
   if [ "$node_major" -eq "$tested_node" ] 2>/dev/null; then
-    ok "Node.js" "$node_version"
+    if [ "$own_node" = "1" ]; then ok "Node.js" "$node_version (the repo's own copy, in .tools/node)"; else ok "Node.js" "$node_version"; fi
     have_node=1
   elif [ "$node_major" -gt "$tested_node" ] 2>/dev/null; then
-    note "Node.js" "$node_version is newer than the tested version, $tested_node. It is expected to work. If a later step fails, switch to Node.js $tested_node (skills/install/SKILL.md, step 2) and say so in the report."
+    note "Node.js" "$node_version is newer than the tested version, $tested_node. It is expected to work. If a later step fails, run sh skills/install/scripts/get-node.sh and say so in the report."
     have_node=1
   else
-    bad "Node.js" "Found $node_version; this repo needs Node.js $tested_node. Install it into the home folder, no admin rights needed: skills/install/SKILL.md, step 2."
+    bad "Node.js" "Found ${node_version:-one that does not run}; this repo needs Node.js $tested_node. $get_node"
   fi
 else
-  bad "Node.js" "Not found. Install Node.js $tested_node into the home folder, no admin rights needed: skills/install/SKILL.md, step 2."
+  bad "Node.js" "Not found. $get_node"
 fi
 
 # ---- pnpm: the version pinned in package.json ---------------------------------
@@ -81,7 +89,11 @@ if command -v pnpm >/dev/null 2>&1; then
     *) found="a version that will not run here" ;;
   esac
 fi
-if [ "$found" = "$pin" ]; then
+if [ "$own_node" = "1" ]; then
+  # A plain `pnpm` in a new terminal would not find the repo's own Node.js. `sh pnpmw` does.
+  run="sh pnpmw"
+  note "pnpm" "This folder runs on the repo's own Node.js, so use the repo's own pnpm with it: write \`sh pnpmw\` wherever the instructions say \`pnpm\`."
+elif [ "$found" = "$pin" ]; then
   ok "pnpm" "$found"
 elif [ -n "$found" ] && [ "$(major "$found")" = "$pin_major" ] 2>/dev/null; then
   ok "pnpm" "$found (the repo is pinned to $pin; the same major version is fine)"
@@ -93,14 +105,20 @@ else
     note "pnpm" "This machine has $found; this repo needs $pin and will not install with another major version. Use the repo's own copy by writing \`sh pnpmw\` wherever the instructions say \`pnpm\`. Your pnpm is left as it is."
   fi
   if [ "$have_node" = "1" ] && ! command -v npm >/dev/null 2>&1; then
-    bad "npm" "Not found. \`sh pnpmw\` needs npm, which comes with Node.js: reinstall Node.js $tested_node."
+    bad "npm" "Not found. \`sh pnpmw\` needs npm, which comes with Node.js. $get_node"
   fi
 fi
 
+# On a Mac without Apple's developer tools, `git` is a stand-in that opens an
+# install window when run. Do not run it there: git is not needed.
+git_ready=0
 if command -v git >/dev/null 2>&1; then
+  if [ "$os" != "Darwin" ] || [ "$(command -v git)" != "/usr/bin/git" ] || xcode-select -p >/dev/null 2>&1; then git_ready=1; fi
+fi
+if [ "$git_ready" = "1" ]; then
   ok "git" "$(git --version | cut -d' ' -f3)"
 else
-  note "git" "Not found. Not needed if the repo was downloaded as a zip."
+  note "git" "Not found. Not needed: the stack runs without it, and updates can be downloaded from GitHub as a zip."
 fi
 
 # ---- the ports the stack uses, all on 127.0.0.1 --------------------------------
@@ -145,12 +163,18 @@ check_port "Postgres" HS_PG_PORT 5440
 # The folder alone proves nothing: an install that stopped part way leaves it
 # behind. pnpm writes .modules.yaml only when an install finishes, and these
 # three are what the stack cannot start without.
-case "$os-$arch" in
-  Darwin-arm64) pg="darwin-arm64" ;;
-  Darwin-x86_64) pg="darwin-x64" ;;
-  Linux-aarch64 | Linux-arm64) pg="linux-arm64" ;;
-  *) pg="linux-x64" ;;
-esac
+# Which Postgres build the install fetched follows Node.js, not the terminal:
+# on an Apple silicon Mac the two can differ.
+pg=""
+if [ "$have_node" = "1" ]; then pg=$(node -p "process.platform + '-' + process.arch" 2>/dev/null); fi
+if [ -z "$pg" ]; then
+  case "$os-$arch" in
+    Darwin-arm64) pg="darwin-arm64" ;;
+    Darwin-x86_64) pg="darwin-x64" ;;
+    Linux-aarch64 | Linux-arm64) pg="linux-arm64" ;;
+    *) pg="linux-x64" ;;
+  esac
+fi
 installed=0
 if [ -f node_modules/.modules.yaml ] && [ -e node_modules/.bin/tsx ] && [ -e apps/web/node_modules/.bin/next ] && ls -d node_modules/.pnpm/@embedded-postgres+"$pg"@* >/dev/null 2>&1; then
   installed=1

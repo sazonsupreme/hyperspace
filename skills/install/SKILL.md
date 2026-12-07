@@ -9,21 +9,36 @@ Get the stack running on this machine and tell the person, in plain words, what 
 
 Follow the steps in order. Do not work from memory of other projects, and do not skip the preflight: it decides which commands to use on this machine.
 
-## What the person installs by hand
+## What the machine needs
 
-Only these. Everything else arrives with the stack.
+Nothing has to be installed by hand, and nothing needs admin rights. Everything the stack uses lives inside the repo folder.
 
-| Needed | Why | Without admin rights |
-| --- | --- | --- |
-| **Node.js 24** | Runs everything. 24 is the tested version | Download the `.tar.gz` for this machine from nodejs.org, unpack it in the home folder, add its `bin` folder to `PATH` (step 2) |
-| **git** | Fetches the repo | Or download the repo as a zip from GitHub and unpack it |
-| **A browser** | To use the app | Any current browser |
+| Needed | If the machine does not have it |
+| --- | --- |
+| **macOS or Linux** | On Windows, use WSL2 |
+| **About 2 GB of free disk** | Ask the person to free some |
+| **A way to download** from GitHub, nodejs.org and the npm registry, or from an organisation's approved mirrors of them | See "Behind a company network" |
+| **Node.js 24** (the tested version; a newer one is expected to work) | The repo fetches its own copy into the folder: `sh skills/install/scripts/get-node.sh` |
+| **pnpm 10** (the repo is pinned to one version and will not install with another major version) | The repo brings its own: write `sh pnpmw` wherever these instructions say `pnpm` |
+| **A browser**, to use the app | Any current browser |
 
-**pnpm is not on this list.** The repo is pinned to one pnpm version (the `packageManager` line in `package.json`) and will not install with another major version. If this machine has that version, use it. If it has another version, or none, the repo brings its own: write `sh pnpmw` wherever these instructions say `pnpm`. The preflight tells you which applies.
+The preflight in step 1 works out which of these apply and prints the commands to use. Never install, upgrade or replace the machine's own Node.js or pnpm.
 
-Not needed: Docker, Homebrew, a compiler, a separately installed Postgres, `make`, Corepack.
+Not needed: git, Docker, Homebrew, a compiler, Apple's developer tools, a separately installed Postgres, `make`, Corepack.
 
 Optional, only for the browser tests: a browser for Playwright (see "The browser tests" below).
+
+## Getting the repo
+
+With git: `git clone https://github.com/sazonsupreme/hyperspace.git hyperspace`.
+
+Without git, which needs nothing installed:
+
+```sh
+mkdir hyperspace && curl -fsSL https://github.com/sazonsupreme/hyperspace/archive/refs/heads/main.tar.gz | tar -xz -C hyperspace --strip-components=1
+```
+
+On a Mac, do not run `git` just to see whether it is there. Without Apple's developer tools it opens a window asking to install them, which needs admin rights. Use the line above.
 
 ## Space and time it takes
 
@@ -79,16 +94,16 @@ Already in the repo, with nothing to download: the modules in `apps/web/src/modu
 
 2. **Fix what is `MISSING`.** Ask before downloading anything. Then run the preflight again until nothing is `MISSING`.
 
-   - **Node.js missing, or older than 24.** With the person's go-ahead, install Node.js 24 into the home folder (no admin rights needed, and no other project's Node is replaced). Pick the file for this machine from https://nodejs.org/dist/latest-v24.x/ (`darwin-arm64` for an Apple silicon Mac, `darwin-x64` for an Intel Mac, `linux-x64` or `linux-arm64` for Linux), then:
+   - **Node.js missing, or older than 24.** With the person's go-ahead, fetch the repo's own copy. It downloads about 50 MB from nodejs.org, checks it against the published checksum, and unpacks it into `.tools/node` inside this folder. No admin rights, no other project's Node.js replaced, no shell profile edited:
 
      ```sh
-     mkdir -p "$HOME/.local/node"
-     tar -xzf <the downloaded file> -C "$HOME/.local/node" --strip-components=1
-     export PATH="$HOME/.local/node/bin:$PATH"
+     sh skills/install/scripts/get-node.sh
      ```
 
-     That `export` lasts for one terminal. If you run each command in a fresh shell, put it at the start of every command. To make it permanent, add the line to `~/.zshrc` (macOS) or `~/.bashrc` (Linux), with the person's agreement.
-   - **Node.js newer than 24** is a `note`, not `MISSING`. Carry on. If a later step fails, switch to Node.js 24 as above and say so in the report.
+     Then run the preflight again. It will tell you to use `sh pnpmw`, which finds that Node.js by itself in every new terminal.
+
+     If nodejs.org cannot be reached, ask whether the organisation has a mirror of it and run `HS_NODE_DIST_URL=<that address> sh skills/install/scripts/get-node.sh`. As a last resort, the person downloads the `.tar.gz` for this machine from https://nodejs.org/dist/latest-v24.x/ in a browser (`darwin-arm64` for an Apple silicon Mac, `darwin-x64` for an Intel Mac, `linux-x64` or `linux-arm64` for Linux), and you unpack it to the same place: `mkdir -p .tools/node && tar -xzf <the downloaded file> -C .tools/node --strip-components=1`.
+   - **Node.js newer than 24** is a `note`, not `MISSING`. Carry on. If a later step fails, fetch the repo's own Node.js 24 as above and say so in the report.
    - **pnpm missing or another version** is a `note`, not `MISSING`. Do not install or change pnpm. Use `sh pnpmw`, as the preflight says.
    - **A port is busy.** Another program, often another local project, holds it. Copy `.env.example` to `.env` and give each busy one a free number: `HS_WEB_PORT` (the app, 3000), `HS_MOCKS_PORT` (the mocks, 4010) or `HS_PG_PORT` (Postgres, 5440). The preflight, the health check and the browser tests all read `.env`, so they follow the new ports. Tell the person the app's new address.
    - **Not enough disk.** Ask the person to free some space. Do not delete anything for them.
@@ -190,6 +205,7 @@ Find the message, do what its row says, and nothing more. Do not reinstall, rese
 
 | What you see | What it means | What to do |
 | --- | --- | --- |
+| `node: command not found` or `pnpm: command not found`, though the preflight passed | A new terminal does not know about the repo's own Node.js and pnpm | Use `sh pnpmw` in place of `pnpm`, for every command |
 | `ERR_PNPM_UNSUPPORTED_ENGINE`, "Your pnpm version is incompatible" | The command ran with a pnpm other than version 10 | Use `sh pnpmw` in place of `pnpm`, for every command |
 | `ERR_PNPM_IGNORED_BUILDS`, or "Ignored build scripts" naming `@embedded-postgres` | The same: another pnpm version ran the install, and it left Postgres half set up | `sh pnpmw install --frozen-lockfile` |
 | The install says a package is too new, or fails a "release age" or "supply-chain" check | Another pnpm version is applying its own rules to the lockfile | Use `sh pnpmw`. Do not relax the rule and do not edit the lockfile |
@@ -224,6 +240,7 @@ Report these, so someone else can help without asking again. Never include a pas
 | Linux, x64 | Node.js 24, pnpm 10.32.1 | Everything: install from a fresh clone, start, seed, the 8 health checks, `pnpm verify`, the browser tests with the accessibility check, stop, start and reset |
 | Linux, x64 | Node.js 24, with only pnpm 11 on the machine | The same, through `sh pnpmw` |
 | Linux, x64 | Node.js 26.13 | Install, start, seed, the 8 health checks and `pnpm verify` |
+| Linux, x64 | No Node.js and no pnpm on the machine, in a folder with spaces in its name | Everything, through `get-node.sh` and `sh pnpmw`. Node.js came from a local stand-in for nodejs.org, so the real download site was not exercised |
 | macOS, Apple silicon | Node.js 24.23.0, pnpm 10.32.1 | Reported by an install on 6 December 2026: install, start, seed, the 8 health checks and `pnpm verify` passed. 52 of 53 browser tests passed; the one failure was the test's own wait, fixed since and not yet run again on macOS |
 
 Not checked: Intel Macs, Linux on ARM, Windows under WSL2. If the install is on one of those, say so in the report.
@@ -231,7 +248,8 @@ Not checked: Intel Macs, Linux on ARM, Windows under WSL2. If the install is on 
 ## Rules
 
 - Never use `sudo`, and never install anything system-wide. Everything here works as a normal user.
-- Never replace or upgrade the machine's own Node.js or pnpm. Add Node.js 24 beside it in the home folder, and use `sh pnpmw` for pnpm.
+- Never replace or upgrade the machine's own Node.js or pnpm. Use `sh skills/install/scripts/get-node.sh` for Node.js and `sh pnpmw` for pnpm: both stay inside this folder.
+- Never edit the person's shell profile (`~/.zshrc`, `~/.bashrc`) or `~/.npmrc` unless they ask.
 - Never edit `pnpm-lock.yaml`, `package.json` or `pnpm-workspace.yaml` to make an install pass.
 - Never turn certificate checking off.
 - Never delete the person's files or folders, `node_modules` included, unless they ask.

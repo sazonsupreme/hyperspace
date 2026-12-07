@@ -8,14 +8,14 @@ Hyperspace is a starter stack for prototypes: a web app, a content repository wi
 
 Before any other work, check whether the stack is installed and running on this machine:
 
-- Is there a `node_modules` folder at the repo root?
+- Does `sh skills/install/scripts/preflight.sh` say the dependencies are installed? (A `node_modules` folder alone does not prove it.)
 - Does `pnpm stack status` show every service healthy?
 
-If either answer is no, or the person asked to install, set up, start, run or repair Hyperspace, **read `skills/install/SKILL.md` and follow it first.** Do not run install commands from the README or from memory: the skill starts with a preflight that catches the usual problems (wrong Node version, busy ports, too little disk) before they cost time.
+If either answer is no, or the person asked to install, set up, start, run or repair Hyperspace, **read `skills/install/SKILL.md` and follow it first.** Do not run install commands from the README or from memory: the skill starts with a preflight that catches the usual problems (the wrong Node.js or pnpm version, a half-finished install, a blocked download, busy ports, too little disk) before they cost time.
 
 If you were only given this repo's URL: clone it, open the clone as your working folder, then do the above.
 
-**Which pnpm.** Every command in this repo is written with `pnpm`. The repo is pinned to pnpm 10 and will not install with another major version. The preflight (`sh skills/install/scripts/preflight.sh`) tells you whether this machine's pnpm is right. If it tells you to use `sh pnpmw`, write `sh pnpmw` in place of `pnpm` in every command, in every skill, for as long as you work here. Never install, upgrade or replace the machine's own pnpm or Node.js.
+**Which Node.js and pnpm.** Nothing has to be installed on the machine, and nothing needs admin rights. Every command in this repo is written with `pnpm`. The repo runs on Node.js 24 and is pinned to pnpm 10; it will not install with another major version of pnpm. The preflight (`sh skills/install/scripts/preflight.sh`) tells you whether this machine's own are right. If it tells you to use `sh pnpmw`, write `sh pnpmw` in place of `pnpm` in every command, in every skill, for as long as you work here: it uses the repo's own copies, kept inside this folder. Never install, upgrade or replace the machine's own pnpm or Node.js, and never edit a shell profile.
 
 ## Then use the skill that fits the request
 

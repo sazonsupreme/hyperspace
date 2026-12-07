@@ -10,9 +10,16 @@
 # Node.js. Nothing outside this folder is changed, so another project's pnpm is
 # left alone. Commands that a script runs in turn get the same pnpm.
 #
+# If the repo has its own Node.js (put in .tools/node by
+# skills/install/scripts/get-node.sh), that is the one used.
+#
 # The pin is the "packageManager" line in package.json.
 
 root=$(cd "$(dirname "$0")" && pwd)
+if [ -x "$root/.tools/node/bin/node" ]; then
+  PATH="$root/.tools/node/bin:$PATH"
+  export PATH
+fi
 pin=$(sed -n 's/.*"packageManager": *"pnpm@\([0-9][0-9.]*\)".*/\1/p' "$root/package.json" | head -n 1)
 if [ -z "$pin" ]; then
   echo "pnpmw: package.json does not pin a pnpm version." >&2
@@ -25,7 +32,7 @@ have=$(sed -n 's/.*"version": *"\([0-9][0-9.]*\)".*/\1/p' "$tools/node_modules/p
 
 if [ "$have" != "$pin" ] || [ ! -x "$bin/pnpm" ]; then
   if ! command -v npm >/dev/null 2>&1; then
-    echo "pnpmw: npm was not found. Install Node.js 24 first: see skills/install/SKILL.md, step 2." >&2
+    echo "pnpmw: Node.js was not found. Get the repo's own copy first:   sh skills/install/scripts/get-node.sh" >&2
     exit 1
   fi
   echo "pnpmw: installing pnpm $pin into .tools/ (this folder only)..." >&2

@@ -10,8 +10,15 @@
 #
 # Exits 1 when a step fails, with what was tried, the error, and what to do.
 
+# The repo's own Node.js, when it has one.
+here=$(cd "$(dirname "$0")/../../.." && pwd)
+if [ -x "$here/.tools/node/bin/node" ]; then
+  PATH="$here/.tools/node/bin:$PATH"
+  export PATH
+fi
+
 if ! command -v npm >/dev/null 2>&1; then
-  echo "MISSING  network        npm was not found, so downloads cannot be checked. Install Node.js 24 first."
+  echo "MISSING  network        Node.js was not found, so downloads cannot be checked. Run: sh skills/install/scripts/get-node.sh"
   exit 1
 fi
 
