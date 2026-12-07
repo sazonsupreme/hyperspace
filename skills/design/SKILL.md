@@ -598,7 +598,7 @@ The browser tests check every screen against WCAG 2.1 AA automatically. These ru
 
 ## 12. Check your work
 
-Run these in order, from the repo root. Do not skip one because an earlier one passed.
+Run these in order, from the repo root. Do not skip one because an earlier one passed. If the install's preflight told you to use `sh pnpmw` on this machine, write that in place of `pnpm` in each command.
 
 1. **Types.** `pnpm typecheck`. Passing prints no line containing `error TS`.
 2. **Unit tests.** `pnpm test:unit`. Passing ends with `Test Files  N passed` and no `failed`.
@@ -609,7 +609,7 @@ Run these in order, from the repo root. Do not skip one because an earlier one p
    ```
 
    If you changed anything under `packages/seed/` or `services/mocks/`, the mock system must restart too. Run `pnpm stack down` first, then `pnpm stack up`.
-4. **Browser tests.** `pnpm e2e`. Passing ends with `N passed` and no `failed`. They run against the rebuilt app, so step 3 must come first. If it says a browser is missing, run `HS_E2E_CHANNEL=chrome pnpm e2e` to use the Chrome that is installed. To run one file: `pnpm --filter @hyperspace/e2e exec playwright test specs/<name>.spec.ts`.
+4. **Browser tests.** `pnpm e2e`. Passing ends with `N passed` and no `failed`. They run against the rebuilt app, so step 3 must come first. If it says a browser is missing, see "The browser tests" in `skills/install/SKILL.md`. To run one file: `pnpm --filter @hyperspace/e2e exec playwright test specs/<name>.spec.ts`.
 5. **Look at it.** Open the screen at `http://localhost:3000/app/<path>` (or the port in `.env`). Sign in as `editor1@example.test`, then as `viewer1@example.test`; the password for both is in `.env.example`. If you cannot open a browser, take pictures with the snippet below and look at them.
 6. **Report.** Tell the person each command you ran and its last line. If one failed or was not run, say so. Never report success you did not see.
 
@@ -738,6 +738,7 @@ Each of these passed the type-check and still broke something. Check your work a
 | Changed the seed data, then ran the tests | The mock system was still serving the old data | `pnpm stack down`, then `pnpm stack up` |
 | Added a screen to the sidebar | Three sidebar tests failed | Section 5, step 6 |
 | Used `toLocaleDateString()` | The server and the browser printed different dates | Use a formatter with `en-US` and `timeZone: 'UTC'` |
+| Checked accessibility the moment a menu opened | The menu was still fading in, so its text was pale and failed the contrast rule on one machine and not another | Always call `expectAccessible(page)`. It waits, frame by frame, until nothing is still opening. Never write your own check, and never add a fixed delay |
 
 ## 15. Reference files
 

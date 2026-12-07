@@ -1,0 +1,41 @@
+#!/bin/sh
+# pnpmw: runs the pnpm version this repo is pinned to, whatever pnpm this
+# machine has, or none.
+#
+#   sh pnpmw install --frozen-lockfile
+#   sh pnpmw stack up
+#
+# Write `sh pnpmw` wherever the instructions say `pnpm`. The first use installs
+# the pinned pnpm into .tools/ inside this folder, with npm, which comes with
+# Node.js. Nothing outside this folder is changed, so another project's pnpm is
+# left alone. Commands that a script runs in turn get the same pnpm.
+#
+# The pin is the "packageManager" line in package.json.
+
+root=$(cd "$(dirname "$0")" && pwd)
+pin=$(sed -n 's/.*"packageManager": *"pnpm@\([0-9][0-9.]*\)".*/\1/p' "$root/package.json" | head -n 1)
+if [ -z "$pin" ]; then
+  echo "pnpmw: package.json does not pin a pnpm version." >&2
+  exit 1
+fi
+
+tools="$root/.tools"
+bin="$tools/node_modules/.bin"
+have=$(sed -n 's/.*"version": *"\([0-9][0-9.]*\)".*/\1/p' "$tools/node_modules/pnpm/package.json" 2>/dev/null | head -n 1)
+
+if [ "$have" != "$pin" ] || [ ! -x "$bin/pnpm" ]; then
+  if ! command -v npm >/dev/null 2>&1; then
+    echo "pnpmw: npm was not found. Install Node.js 24 first: see skills/install/SKILL.md, step 2." >&2
+    exit 1
+  fi
+  echo "pnpmw: installing pnpm $pin into .tools/ (this folder only)..." >&2
+  mkdir -p "$tools"
+  if ! npm install --prefix "$tools" --no-audit --no-fund --no-save --loglevel=error "pnpm@$pin" >&2; then
+    echo "pnpmw: pnpm $pin could not be downloaded. To find out why, run: sh skills/install/scripts/netcheck.sh" >&2
+    exit 1
+  fi
+fi
+
+PATH="$bin:$PATH"
+export PATH
+exec pnpm "$@"

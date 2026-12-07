@@ -1,0 +1,71 @@
+# A fresh install on macOS, the way a person's first install goes: clone, check
+# the machine, install, start, seed, and run every check and test.
+#
+# Started by hand: the repo's Actions tab, "Fresh install on macOS", "Run workflow".
+# It does not run on a push, so a change never fails here by surprise.
+name: Fresh install on macOS
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install, start and test
+    runs-on: macos-latest # Apple silicon
+    timeout-minutes: 40
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Node.js, the version in .node-version
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Check the machine
+        run: sh skills/install/scripts/preflight.sh
+
+      # `sh pnpmw` throughout: the repo's own pinned pnpm, whatever the machine has.
+      - name: Install the dependencies
+        run: sh pnpmw install --frozen-lockfile
+
+      - name: Start the stack
+        run: sh pnpmw stack up
+
+      - name: Seed the synthetic data
+        run: sh pnpmw stack seed
+
+      - name: Health check
+        run: sh pnpmw smoke
+
+      - name: Generated code, types, licences and every test
+        run: sh pnpmw verify
+
+      - name: Browser for the browser tests
+        run: sh pnpmw --filter @hyperspace/e2e exec playwright install chromium
+
+      - name: Browser tests, with the accessibility check
+        run: sh pnpmw e2e
+
+      - name: A dependency folder left by an interrupted install is reported as incomplete
+        run: |
+          sh pnpmw stack down
+          mv node_modules "$RUNNER_TEMP/node_modules-moved"
+          mkdir -p node_modules/.pnpm
+          HS_SKIP_NETCHECK=1 sh skills/install/scripts/preflight.sh | tee "$RUNNER_TEMP/preflight.txt"
+          grep -q "the installation is incomplete" "$RUNNER_TEMP/preflight.txt"
+
+      - name: Keep the logs when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            .data/logs
+            tests/e2e/test-results
+          if-no-files-found: ignore

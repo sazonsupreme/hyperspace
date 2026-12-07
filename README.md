@@ -21,11 +21,13 @@ It also brings what a demo needs to be believed: a real database, stand-ins for 
 ## What you need
 
 - macOS or Linux
-- **Node.js 24** and **pnpm 10**
+- **Node.js 24.** That is the tested version. A newer one is expected to work
 - git (or download this repo as a zip from GitHub)
 - About 2 GB of free disk. A running copy uses about 1.5 GB
 
-No admin rights? Download the Node 24 `.tar.gz` for your machine from nodejs.org, unpack it in your home folder, and add its `bin` folder to your `PATH`. Then run `corepack enable` to get pnpm.
+**You do not need to install pnpm.** The repo is pinned to pnpm 10.32.1 and will not install with another major version. If your machine has pnpm 10, use it. If it has another version, or none, write `sh pnpmw` wherever this page says `pnpm`: it runs the repo's own copy, kept inside this folder, and leaves your pnpm alone. The preflight tells you which to use.
+
+No admin rights? Download the Node 24 `.tar.gz` for your machine from nodejs.org, unpack it in your home folder, and add its `bin` folder to your `PATH`.
 
 ## Install and run
 
@@ -36,11 +38,16 @@ No admin rights? Download the Node 24 `.tar.gz` for your machine from nodejs.org
 ```sh
 git clone https://github.com/sazonsupreme/hyperspace.git hyperspace
 cd hyperspace
-sh skills/install/scripts/preflight.sh   # checks Node, pnpm, ports and disk; changes nothing
-pnpm install        # a few minutes the first time
+sh skills/install/scripts/preflight.sh   # checks the machine and prints the commands to run next; changes nothing
+pnpm install --frozen-lockfile   # a few minutes the first time
 pnpm stack up       # starts Postgres, builds the app, starts everything
 pnpm stack seed     # loads the synthetic demo users
+pnpm smoke          # must end with "All 8 checks passed."
 ```
+
+The preflight's last lines are the exact commands for your machine. If they start with `sh pnpmw`, use that for every command.
+
+**Behind a company network?** If a download fails, run `sh skills/install/scripts/netcheck.sh`. It says whether the cause is a certificate, a blocked registry or a registry that is not serving files, and what to set. `skills/install/SKILL.md` has the details.
 
 Open **http://localhost:3000/app** and sign in:
 
@@ -66,7 +73,8 @@ Every user shares one throwaway password: `synthetic-demo-only-0000`.
 | `pnpm smoke` | Check every running service and the seeded data |
 | `pnpm test:unit` | Run the tests that need no database |
 | `pnpm verify` | Generated code, types, licences and every test (needs the stack up) |
-| `pnpm e2e` | Run the browser tests against the running app |
+| `pnpm e2e` | Run the browser tests against the running app. Needs a browser for Playwright: `pnpm --filter @hyperspace/e2e exec playwright install chromium` |
+| `sh pnpmw <anything>` | The same commands, run with the repo's own pnpm |
 
 If you have `make`, the same commands work as `make up`, `make seed`, `make test`, `make down` and `make reset`.
 
@@ -84,6 +92,7 @@ If you have `make`, the same commands work as `make up`, `make seed`, `make test
 | `services/mocks` | Stand-ins for partner systems, with failure modes you can switch on. Two examples: a catalog that can be edited, and a read-only audience of 48 synthetic members with segments and signals, which also answers queries over about ten thousand activity events |
 | `tests/e2e` | Browser tests with an accessibility check |
 | `scripts/` | The stack runner, the health check and the licence check |
+| `pnpmw` | Runs the pnpm version the repo is pinned to, whatever the machine has |
 | `skills/` | Three skills for coding agents: install, data and design |
 | `AGENTS.md`, `CLAUDE.md` | What a coding agent reads first when it opens the repo |
 
@@ -118,13 +127,17 @@ The sidebar, the breadcrumb and the permission-denied page pick it up from there
 
 ## Status of this version
 
-Checked on Linux (x64) from a fresh clone, without Docker:
+Checked on Linux (x64) from a fresh clone, without Docker, on Node.js 24 with pnpm 10.32.1:
 
 - install, `pnpm stack up`, seed and the health check (`pnpm smoke`, 8 of 8)
 - `pnpm verify`: generated code, types, licences and all 88 tests, including the ones that use Postgres
 - the browser tests (`pnpm e2e`, 53 of 53), with the accessibility check in light and dark
 - stop and start with the data kept, and a full `pnpm stack reset`
+- the same on a machine whose only pnpm is version 11, through `sh pnpmw`
+- install, start, seed, the health check and `pnpm verify` on Node.js 26.13
 
-Checked on macOS (Apple silicon, Node 24.13) from a fresh clone: the preflight, install, `pnpm stack up`, seed and the health check (8 of 8).
+Reported from macOS (Apple silicon, Node.js 24.23.0, pnpm 10.32.1) by an install on 6 December 2026: install, start, seed, the health check (8 of 8) and `pnpm verify` (88 tests) passed. 52 of 53 browser tests passed. The one failure was the test's own wait for a menu to finish opening, fixed since and not yet run again on macOS.
 
-Not yet checked: `pnpm verify` and the browser tests on macOS; Intel Macs, Linux on ARM and Windows under WSL2; the skills inside a live Codex session. Components that no screen uses yet compile in the production build but have not been through the browser tests. Container files are not included.
+Not yet checked: a fully passing browser run on macOS; Intel Macs, Linux on ARM and Windows under WSL2. Components that no screen uses yet compile in the production build but have not been through the browser tests. Container files are not included.
+
+`.github/workflows/macos-install.yml` runs the whole install and every test on a fresh macOS machine. It is started by hand from the repo's Actions tab, and has not been run yet.

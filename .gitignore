@@ -8,6 +8,8 @@ coverage/
 .env.local
 *.tsbuildinfo
 next-env.d.ts
+# The repo's own copy of pnpm, which `sh pnpmw` installs on first use.
+.tools/
 # Everything the local stack writes: the Postgres data folder, process IDs and logs.
 .data/
 tests/e2e/test-results/

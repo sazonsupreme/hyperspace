@@ -15,6 +15,8 @@ If either answer is no, or the person asked to install, set up, start, run or re
 
 If you were only given this repo's URL: clone it, open the clone as your working folder, then do the above.
 
+**Which pnpm.** Every command in this repo is written with `pnpm`. The repo is pinned to pnpm 10 and will not install with another major version. The preflight (`sh skills/install/scripts/preflight.sh`) tells you whether this machine's pnpm is right. If it tells you to use `sh pnpmw`, write `sh pnpmw` in place of `pnpm` in every command, in every skill, for as long as you work here. Never install, upgrade or replace the machine's own pnpm or Node.js.
+
 ## Then use the skill that fits the request
 
 | The request is about | Read and follow |
@@ -30,6 +32,7 @@ The skills are linked into `.claude/skills/` and `.agents/skills/`, so Claude Co
 - **Synthetic data only.** No real customer, company, product or policy data, and no real credentials, keys or endpoints, anywhere in the repo, in `.env`, or in a commit.
 - **White label.** No company names, logos, brand colours, fonts or design-system assets. The starter's own theme, invented names.
 - **No `sudo`, nothing installed system-wide.** Everything runs as a normal user from this folder.
+- **Never edit `pnpm-lock.yaml`, and never turn certificate checking off,** to get an install or a download through. Stop and report.
 - **Permissive licences only.** After adding a dependency, run `pnpm licences`.
 - **Never edit generated files** (`packages/schema/src/generated/`, `apps/web/src/payload-types.ts`) or the component files in `packages/ui/src/components/`. Regenerate or re-fetch them.
 - **Do not copy paid or licensed blocks, templates or kits** from other sites into this repo. Build from the open-source components.

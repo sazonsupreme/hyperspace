@@ -39,10 +39,50 @@ export async function signIn(page: Page, role: RoleKey, n: 1 | 2 = 1) {
 /** The IDs of the navigation items on screen, in order. */
 export const navIds = (page: Page) => page.locator('[data-nav]').evaluateAll((links) => links.map((link) => link.getAttribute('data-nav')))
 
+/**
+ * Waits until nothing on the page is still arriving or leaving.
+ *
+ * A menu or dialog fades in, and while it does its text is paler than it will
+ * be. Checked at that moment, it fails a contrast rule it passes a moment
+ * later. The fade does not always start on the frame the menu appears: it can
+ * start a frame or two after. So this does not look once. It watches frame by
+ * frame, waits out anything that is moving, and is satisfied only after three
+ * frames in a row with nothing moving and nothing marked as opening or closing.
+ * It counts frames, not time, so a slow machine waits as long as it needs to.
+ * Animations that never end, such as a spinner, are left out.
+ */
+export async function settled(page: Page) {
+  await page.evaluate(async () => {
+    // A frame, or 100 ms when the browser is not drawing frames (a hidden tab).
+    const frame = () =>
+      new Promise<void>((resolve) => {
+        const fallback = setTimeout(resolve, 100)
+        requestAnimationFrame(() => {
+          clearTimeout(fallback)
+          resolve()
+        })
+      })
+    const moving = () => document.getAnimations().filter((a) => (a.playState === 'running' || a.pending) && a.effect?.getComputedTiming().iterations !== Infinity)
+    // Base UI marks a popup with one of these for the frames in which it is opening or closing.
+    const inTransit = () => document.querySelector('[data-starting-style], [data-ending-style]') !== null
+    const giveUpAt = performance.now() + 10_000
+    let quietFrames = 0
+    while (quietFrames < 3 && performance.now() < giveUpAt) {
+      await frame()
+      const running = moving()
+      if (running.length || inTransit()) {
+        quietFrames = 0
+        await Promise.all(running.map((a) => a.finished.catch(() => undefined)))
+      } else {
+        quietFrames += 1
+      }
+    }
+  })
+}
+
 /** No serious or critical accessibility problem on the page as it stands (WCAG 2.1 AA). */
 export async function expectAccessible(page: Page) {
-  // A dialog or menu fading in has lower contrast than it will have: wait for opening animations that end.
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))))
+  await settled(page)
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   const blocking = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')
   // Each problem with the element it is on, so a failure says where to look.
