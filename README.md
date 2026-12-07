@@ -54,6 +54,15 @@ The preflight's last lines are the exact commands for your machine. If they star
 
 **Behind a company network?** If a download fails, run `sh skills/install/scripts/netcheck.sh`. It says whether the cause is a certificate, a blocked registry or a registry that is not serving files, and what to set. `skills/install/SKILL.md` has the details.
 
+**Cannot reach the package registry at all?** Use the offline pack: a second repo, about 750 MB, holding every file the install would download (the packages, pnpm and Node.js) for Macs and x64 Linux. From the repo folder:
+
+```sh
+git clone --depth 1 https://github.com/sazonsupreme/hyperspace-offline.git offline
+sh skills/install/scripts/preflight.sh   # finds the pack and prints the commands; the install then downloads nothing
+```
+
+Every file is still checked against the lockfile. The pack is built from this repo's lockfile by `scripts/offline-pack.mjs`, and has to be rebuilt when the dependencies change.
+
 Open **http://localhost:3000/app** and sign in:
 
 | Email | Role |
@@ -98,6 +107,7 @@ If you have `make`, the same commands work as `make up`, `make seed`, `make test
 | `tests/e2e` | Browser tests with an accessibility check |
 | `scripts/` | The stack runner, the health check and the licence check |
 | `pnpmw` | Runs the pnpm version the repo is pinned to, whatever the machine has, on the repo's own Node.js when it has one |
+| `scripts/offline-pack.mjs` | Builds the offline pack from the lockfile, for machines that cannot reach the package registry |
 | `skills/` | Three skills for coding agents: install, data and design |
 | `AGENTS.md`, `CLAUDE.md` | What a coding agent reads first when it opens the repo |
 
@@ -141,9 +151,10 @@ Checked on Linux (x64) from a fresh clone, without Docker, on Node.js 24 with pn
 - the same on a machine whose only pnpm is version 11, through `sh pnpmw`
 - install, start, seed, the health check and `pnpm verify` on Node.js 26.13
 - everything on a machine with no Node.js and no pnpm, in a folder with spaces in its name, through `get-node.sh` and `sh pnpmw` (Node.js came from a local stand-in for nodejs.org)
+- everything again with no network at all and an empty package cache, from the offline pack
 
 Reported from macOS (Apple silicon, Node.js 24.23.0, pnpm 10.32.1) by an install on 6 December 2026: install, start, seed, the health check (8 of 8) and `pnpm verify` (88 tests) passed. 52 of 53 browser tests passed. The one failure was the test's own wait for a menu to finish opening, fixed since and not yet run again on macOS.
 
-Not yet checked: `get-node.sh`, `pnpmw` and the new preflight on macOS (they are written for the tools every Mac has, and have only run on Linux); a fully passing browser run on macOS; Intel Macs, Linux on ARM and Windows under WSL2. Components that no screen uses yet compile in the production build but have not been through the browser tests. Container files are not included.
+Not yet checked: `get-node.sh`, `pnpmw`, the new preflight and the offline pack on macOS (they are written for the tools every Mac has, and have only run on Linux); a fully passing browser run on macOS; Intel Macs, Linux on ARM and Windows under WSL2. Components that no screen uses yet compile in the production build but have not been through the browser tests. Container files are not included.
 
 `.github/workflows/macos-install.yml` runs the whole install and every test on a fresh macOS machine. It is started by hand from the repo's Actions tab, and has not been run yet.

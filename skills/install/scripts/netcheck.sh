@@ -60,12 +60,15 @@ advise() {
   esac
 }
 
+no_registry="         If packages cannot be downloaded on this network at all, the offline pack needs no registry: see \"No access to the package registry\" in skills/install/SKILL.md."
+
 # ---- step 1: read the package's details ----------------------------------------
 out=$(npm view "$package" version $flags 2>&1)
 if [ $? -ne 0 ]; then
   code=$(code_of "$out")
   echo "MISSING  network        Reading package details from $host failed (${code:-no error code})."
   advise "$code" "$out"
+  echo "$no_registry"
   exit 1
 fi
 echo "ok       network        package details can be read from $host"
@@ -77,6 +80,7 @@ if [ $? -ne 0 ] || ! ls "$tmp/out"/*.tgz >/dev/null 2>&1; then
   echo "MISSING  network        Package details can be read from $host, but downloading a package file failed (${code:-no error code})."
   echo "         An install would stop part way. This is a download problem, not a problem with the repo."
   advise "$code" "$out"
+  echo "$no_registry"
   exit 1
 fi
 echo "ok       network        package files can be downloaded from $host"

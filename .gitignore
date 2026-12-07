@@ -10,6 +10,9 @@ coverage/
 next-env.d.ts
 # The repo's own copy of pnpm, which `sh pnpmw` installs on first use.
 .tools/
+# The offline pack, when one is used: every file an install would download.
+# It lives in its own repo. See skills/install/SKILL.md.
+offline/
 # Everything the local stack writes: the Postgres data folder, process IDs and logs.
 .data/
 tests/e2e/test-results/

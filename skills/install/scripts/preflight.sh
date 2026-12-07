@@ -48,11 +48,20 @@ else
   ok "user" "$(id -un), not root"
 fi
 
+# ---- an offline pack, for a machine that cannot download packages ---------------
+# A folder holding every file an install would download. See skills/install/SKILL.md.
+pack=${HS_OFFLINE_DIR:-$PWD/offline}
+have_pack=0
+if [ -f "$pack/MANIFEST.json" ]; then have_pack=1; fi
+
 # ---- Node.js: 24 is the tested version ----------------------------------------
 tested_node=24
 have_node=0
 own_node=0
 get_node="Get the repo's own copy, which needs no admin rights and touches nothing outside this folder (ask first: it downloads about 50 MB):   sh skills/install/scripts/get-node.sh"
+if [ "$have_pack" = "1" ] && [ -f "$pack/node/latest-v$tested_node.x/SHASUMS256.txt" ]; then
+  get_node="Take the repo's own copy from the offline pack, which downloads nothing, needs no admin rights and touches nothing outside this folder:   sh skills/install/scripts/get-node.sh"
+fi
 # The repo's own Node.js, put in .tools/node by get-node.sh, comes first when it is there.
 if [ -x .tools/node/bin/node ]; then
   PATH="$PWD/.tools/node/bin:$PATH"
@@ -89,7 +98,11 @@ if command -v pnpm >/dev/null 2>&1; then
     *) found="a version that will not run here" ;;
   esac
 fi
-if [ "$own_node" = "1" ]; then
+if [ "$have_pack" = "1" ] && [ -f "$pack/npm/pnpm/-/pnpm-$pin.tgz" ]; then
+  # The pack brings the pinned pnpm, so nothing about this machine's pnpm matters.
+  run="sh pnpmw"
+  note "pnpm" "The offline pack brings pnpm $pin. Use it by writing \`sh pnpmw\` wherever the instructions say \`pnpm\`."
+elif [ "$own_node" = "1" ]; then
   # A plain `pnpm` in a new terminal would not find the repo's own Node.js. `sh pnpmw` does.
   run="sh pnpmw"
   note "pnpm" "This folder runs on the repo's own Node.js, so use the repo's own pnpm with it: write \`sh pnpmw\` wherever the instructions say \`pnpm\`."
@@ -175,12 +188,33 @@ if [ -z "$pg" ]; then
     *) pg="linux-x64" ;;
   esac
 fi
+# Does the offline pack fit this copy of the repo and this machine? Node.js is needed to tell.
+use_pack=0
+if [ "$have_pack" = "1" ]; then
+  if [ "$have_node" = "1" ]; then
+    fits=$(node "$(dirname "$0")/offline-registry.mjs" --check "$pack" 2>&1)
+    case $? in
+      0)
+        use_pack=1
+        ok "offline pack" "Found. It $fits. The install will not download anything."
+        ;;
+      3) bad "offline pack" "Found, but it was built for a different version of this repo, so an install from it would stop part way. Get the newest copy of both the repo and the pack. To ignore the pack and download as usual, move the offline folder out of this folder." ;;
+      4) note "offline pack" "Found, but it does not cover this kind of machine, so it will not be used: the install downloads as usual." ;;
+      *) note "offline pack" "A folder named offline is here, but it is not a usable pack, so it will not be used: the install downloads as usual." ;;
+    esac
+  else
+    note "offline pack" "Found. It will be checked once Node.js is here."
+  fi
+fi
+install_command="$run install --frozen-lockfile"
+if [ "$use_pack" = "1" ]; then install_command="sh skills/install/scripts/offline-install.sh"; fi
+
 installed=0
 if [ -f node_modules/.modules.yaml ] && [ -e node_modules/.bin/tsx ] && [ -e apps/web/node_modules/.bin/next ] && ls -d node_modules/.pnpm/@embedded-postgres+"$pg"@* >/dev/null 2>&1; then
   installed=1
   ok "dependencies" "installed"
 elif [ -d node_modules ]; then
-  note "dependencies" "The dependency folder exists, but the installation is incomplete. Run: $run install --frozen-lockfile"
+  note "dependencies" "The dependency folder exists, but the installation is incomplete. Run: $install_command"
 else
   note "dependencies" "Not installed yet."
 fi
@@ -204,7 +238,7 @@ esac
 
 # ---- can packages be downloaded? ----------------------------------------------
 # Only matters when there is still something to download.
-if [ "$installed" = "0" ] && [ "$have_node" = "1" ] && [ "${HS_SKIP_NETCHECK:-0}" != "1" ]; then
+if [ "$installed" = "0" ] && [ "$have_node" = "1" ] && [ "$use_pack" = "0" ] && [ "${HS_SKIP_NETCHECK:-0}" != "1" ]; then
   if ! sh "$(dirname "$0")/netcheck.sh"; then missing=1; fi
 fi
 
@@ -217,7 +251,7 @@ if [ "$installed" = "1" ]; then
   echo "Ready. Next:"
 else
   echo "Ready to install. Next:"
-  echo "  $run install --frozen-lockfile"
+  echo "  $install_command"
 fi
 echo "  $run stack up"
 echo "  $run stack seed"

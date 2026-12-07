@@ -158,8 +158,40 @@ Rules for this:
 - **Never turn certificate checking off.** No `strict-ssl=false`, no `NODE_TLS_REJECT_UNAUTHORIZED=0`.
 - **Set these for the commands you run, not for the machine.** An `export` in the shell, or the setting in front of the command. Do not write them into the repo, and do not write them into the person's shell profile or `~/.npmrc` unless they ask.
 - **Ask which mirror to use.** Do not pick a public mirror yourself and leave it in place: an organisation usually has an approved one.
+- **No mirror, or no answer?** Use the offline pack, in the next section. It needs no registry at all.
 - The same settings apply to `sh pnpmw`, which downloads pnpm with npm, and to `pnpm install`.
 - Tell the person exactly what you set, so the next run can use it.
+
+## No access to the package registry: the offline pack
+
+Use this when `netcheck.sh` says package files cannot be downloaded and there is no approved mirror to point at, or the person does not want to wait for one. The offline pack is a second repo that holds every file an install would download: the package files, the pinned pnpm, and Node.js. With it in place, the install downloads nothing.
+
+1. **Ask first.** The pack is about 750 MB, downloaded once from GitHub. It covers Macs (Apple silicon and Intel) and x64 Linux.
+2. **Put it at `offline/` inside the repo folder.** From the repo root, with git:
+
+   ```sh
+   git clone --depth 1 https://github.com/sazonsupreme/hyperspace-offline.git offline
+   ```
+
+   Without git:
+
+   ```sh
+   mkdir offline && curl -fsSL https://github.com/sazonsupreme/hyperspace-offline/archive/refs/heads/main.tar.gz | tar -xz -C offline --strip-components=1
+   ```
+
+   If the pack is somewhere else on the machine, leave it there and `export HS_OFFLINE_DIR=<that folder>`.
+3. **Run the preflight again.** It reports `ok offline pack` and prints the commands for this machine. Two of them change:
+   - Node.js missing: `sh skills/install/scripts/get-node.sh` now takes it from the pack. Nothing is downloaded.
+   - The install: `sh skills/install/scripts/offline-install.sh` in place of `pnpm install --frozen-lockfile`.
+
+   Everything after the install is the same: `sh pnpmw stack up`, `sh pnpmw stack seed`, `sh pnpmw smoke`.
+
+What to know:
+
+- **Every file is still checked.** The install checks each package file against the lockfile, and `get-node.sh` checks Node.js against its published checksum, exactly as a download would be.
+- **The pack and the repo must be the same version.** If the preflight says the pack was built for a different version, get the newest copy of both. If they still differ, the pack has not been rebuilt since the repo's dependencies changed: tell the person, who can rebuild it from the pack repo's own page (its README says how).
+- **It does not cover the browser tests' browser** (see below), and **adding a new dependency later still needs the registry.** Running, changing and rebuilding the app do not.
+- **Never copy the pack into this repo's history.** `offline/` is ignored by git on purpose.
 
 ## The browser tests
 
@@ -206,6 +238,7 @@ Find the message, do what its row says, and nothing more. Do not reinstall, rese
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | `node: command not found` or `pnpm: command not found`, though the preflight passed | A new terminal does not know about the repo's own Node.js and pnpm | Use `sh pnpmw` in place of `pnpm`, for every command |
+| "not in the pack" during `offline-install.sh` | The offline pack and the repo are different versions | Get the newest copy of both. See "No access to the package registry" |
 | `ERR_PNPM_UNSUPPORTED_ENGINE`, "Your pnpm version is incompatible" | The command ran with a pnpm other than version 10 | Use `sh pnpmw` in place of `pnpm`, for every command |
 | `ERR_PNPM_IGNORED_BUILDS`, or "Ignored build scripts" naming `@embedded-postgres` | The same: another pnpm version ran the install, and it left Postgres half set up | `sh pnpmw install --frozen-lockfile` |
 | The install says a package is too new, or fails a "release age" or "supply-chain" check | Another pnpm version is applying its own rules to the lockfile | Use `sh pnpmw`. Do not relax the rule and do not edit the lockfile |
@@ -241,6 +274,7 @@ Report these, so someone else can help without asking again. Never include a pas
 | Linux, x64 | Node.js 24, with only pnpm 11 on the machine | The same, through `sh pnpmw` |
 | Linux, x64 | Node.js 26.13 | Install, start, seed, the 8 health checks and `pnpm verify` |
 | Linux, x64 | No Node.js and no pnpm on the machine, in a folder with spaces in its name | Everything, through `get-node.sh` and `sh pnpmw`. Node.js came from a local stand-in for nodejs.org, so the real download site was not exercised |
+| Linux, x64 | No Node.js, no pnpm, an empty package cache and **no network at all**, with the offline pack | Everything, browser tests included, through `get-node.sh` and `offline-install.sh`. The Mac package files in the pack are checked against the lockfile but have not been installed on a Mac |
 | macOS, Apple silicon | Node.js 24.23.0, pnpm 10.32.1 | Reported by an install on 6 December 2026: install, start, seed, the 8 health checks and `pnpm verify` passed. 52 of 53 browser tests passed; the one failure was the test's own wait, fixed since and not yet run again on macOS |
 
 Not checked: Intel Macs, Linux on ARM, Windows under WSL2. If the install is on one of those, say so in the report.

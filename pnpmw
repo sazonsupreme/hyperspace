@@ -13,6 +13,9 @@
 # If the repo has its own Node.js (put in .tools/node by
 # skills/install/scripts/get-node.sh), that is the one used.
 #
+# If an offline pack is in this folder (offline/, or where HS_OFFLINE_DIR
+# points), the pinned pnpm is unpacked from it and nothing is downloaded.
+#
 # The pin is the "packageManager" line in package.json.
 
 root=$(cd "$(dirname "$0")" && pwd)
@@ -30,7 +33,23 @@ tools="$root/.tools"
 bin="$tools/node_modules/.bin"
 have=$(sed -n 's/.*"version": *"\([0-9][0-9.]*\)".*/\1/p' "$tools/node_modules/pnpm/package.json" 2>/dev/null | head -n 1)
 
-if [ "$have" != "$pin" ] || [ ! -x "$bin/pnpm" ]; then
+packed="${HS_OFFLINE_DIR:-$root/offline}/npm/pnpm/-/pnpm-$pin.tgz"
+
+if { [ "$have" != "$pin" ] || [ ! -x "$bin/pnpm" ]; } && [ -f "$packed" ]; then
+  if ! command -v node >/dev/null 2>&1; then
+    echo "pnpmw: Node.js was not found. Get the repo's own copy first:   sh skills/install/scripts/get-node.sh" >&2
+    exit 1
+  fi
+  echo "pnpmw: unpacking pnpm $pin from the offline pack into .tools/ (this folder only)..." >&2
+  rm -rf "$tools/node_modules/pnpm"
+  mkdir -p "$tools/node_modules/pnpm" "$bin"
+  if ! tar -xzf "$packed" -C "$tools/node_modules/pnpm" --strip-components=1; then
+    echo "pnpmw: could not unpack $packed." >&2
+    exit 1
+  fi
+  chmod +x "$tools/node_modules/pnpm/bin/pnpm.cjs"
+  ln -sf ../pnpm/bin/pnpm.cjs "$bin/pnpm"
+elif [ "$have" != "$pin" ] || [ ! -x "$bin/pnpm" ]; then
   if ! command -v npm >/dev/null 2>&1; then
     echo "pnpmw: Node.js was not found. Get the repo's own copy first:   sh skills/install/scripts/get-node.sh" >&2
     exit 1
