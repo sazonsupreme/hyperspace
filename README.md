@@ -63,6 +63,8 @@ sh skills/install/scripts/preflight.sh   # finds the pack and prints the command
 
 Every file is still checked against the lockfile. The pack is built from this repo's lockfile by `scripts/offline-pack.mjs`, and has to be rebuilt when the dependencies change.
 
+**Want a copy other people can open?** The repo carries a deploy file for Render, `render.yaml`: one web service and one Postgres, behind the same sign-in. In Render choose New > Blueprint, pick this repo, and type a password of your own when it asks. A hosted copy refuses to start on the published secret, the published password or the "Switch user" shortcut. `skills/install/SKILL.md`, "Host a copy for other people", has the steps and the settings for other hosts.
+
 Open **http://localhost:3000/app** and sign in:
 
 | Email | Role |
@@ -107,6 +109,7 @@ If you have `make`, the same commands work as `make up`, `make seed`, `make test
 | `tests/e2e` | Browser tests with an accessibility check |
 | `scripts/` | The stack runner, the health check and the licence check |
 | `pnpmw` | Runs the pnpm version the repo is pinned to, whatever the machine has, on the repo's own Node.js when it has one |
+| `scripts/serve.ts`, `render.yaml` | Runs the stack on a host, for a copy other people open in a browser, and the deploy file for Render |
 | `scripts/offline-pack.mjs` | Builds the offline pack from the lockfile, for machines that cannot reach the package registry |
 | `skills/` | Three skills for coding agents: install, data and design |
 | `AGENTS.md`, `CLAUDE.md` | What a coding agent reads first when it opens the repo |
@@ -152,9 +155,10 @@ Checked on Linux (x64) from a fresh clone, without Docker, on Node.js 24 with pn
 - install, start, seed, the health check and `pnpm verify` on Node.js 26.13
 - everything on a machine with no Node.js and no pnpm, in a folder with spaces in its name, through `get-node.sh` and `sh pnpmw` (Node.js came from a local stand-in for nodejs.org)
 - everything again with no network at all and an empty package cache, from the offline pack
+- the hosted mode, behind a stand-in https front door with a separate database: build, start, the health check, and sign-in in a real browser
 
 Reported from macOS (Apple silicon, Node.js 24.23.0, pnpm 10.32.1) by an install on 6 December 2026: install, start, seed, the health check (8 of 8) and `pnpm verify` (88 tests) passed. 52 of 53 browser tests passed. The one failure was the test's own wait for a menu to finish opening, fixed since and not yet run again on macOS.
 
-Not yet checked: `get-node.sh`, `pnpmw`, the new preflight and the offline pack on macOS (they are written for the tools every Mac has, and have only run on Linux); a fully passing browser run on macOS; Intel Macs, Linux on ARM and Windows under WSL2. Components that no screen uses yet compile in the production build but have not been through the browser tests. Container files are not included.
+Not yet checked: a real deploy on Render (the deploy file follows Render's documentation); `get-node.sh`, `pnpmw`, the new preflight and the offline pack on macOS (they are written for the tools every Mac has, and have only run on Linux); a fully passing browser run on macOS; Intel Macs, Linux on ARM and Windows under WSL2. Components that no screen uses yet compile in the production build but have not been through the browser tests. Container files are not included.
 
 `.github/workflows/macos-install.yml` runs the whole install and every test on a fresh macOS machine. It is started by hand from the repo's Actions tab, and has not been run yet.

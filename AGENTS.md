@@ -21,7 +21,7 @@ If you were only given this repo's URL: clone it, open the clone as your working
 
 | The request is about | Read and follow |
 | --- | --- |
-| Installing, starting, updating, repairing or removing the stack | `skills/install/SKILL.md` |
+| Installing, starting, updating, repairing, hosting or removing the stack | `skills/install/SKILL.md` |
 | Data: contracts, seed data, stored collections, roles and permissions, mock partner systems, getting data onto a screen | `skills/data/SKILL.md` |
 | The interface: screens, modules, components, layout, theme, accessibility | `skills/design/SKILL.md` |
 

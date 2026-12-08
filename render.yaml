@@ -1,0 +1,59 @@
+# Hosts a copy of Hyperspace on Render: one web service and one Postgres.
+#
+# In the Render Dashboard choose New > Blueprint and pick this repo. Render reads
+# this file, creates both, and asks you for one value: HS_SEED_USER_PASSWORD, the
+# password every seeded SYNTHETIC user signs in with. Choose your own. It is
+# never written in this repo.
+#
+# Both are paid sizes: no `plan` is named, so Render uses its smallest paid
+# web service and its smallest paid Postgres. A free web service sleeps when
+# idle and a free database is deleted after a month, so they do not suit a link
+# you hand to someone.
+#
+# The address will be https://<name>.onrender.com. To use another name, change
+# `name` below before the first deploy.
+#
+# skills/install/SKILL.md, "Host a copy", has the steps and what to check after.
+
+databases:
+  - name: hyperspace-demo-db
+    region: virginia
+    # The version the stack is tested on.
+    postgresMajorVersion: "16"
+    # Reachable from this account's own services only, never from the internet.
+    ipAllowList: []
+
+services:
+  - type: web
+    name: hyperspace-demo
+    runtime: node
+    region: virginia
+    # The repo's own pnpm, so the host's version does not matter. Everything is
+    # installed, including what only the build needs.
+    buildCommand: sh pnpmw install --frozen-lockfile --prod=false && sh pnpmw --filter @hyperspace/web build
+    # Applies the migrations, loads the seed users, then runs the mocks and the app.
+    startCommand: node --import tsx scripts/serve.ts
+    healthCheckPath: /app/sign-in
+    autoDeployTrigger: commit
+    envVars:
+      # The build installs with the repo's own pnpm, so Render's own install step is not needed.
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+      - key: HS_DATABASE_URL
+        fromDatabase:
+          name: hyperspace-demo-db
+          property: connectionString
+      # Signs the session cookie. Render makes a random one and keeps it.
+      - key: PAYLOAD_SECRET
+        generateValue: true
+      # The mocks' control endpoint is not reachable from outside. This keeps its key private as well.
+      - key: HS_MOCKS_CONTROL_KEY
+        generateValue: true
+      # You are asked for this once, when the Blueprint is created.
+      - key: HS_SEED_USER_PASSWORD
+        sync: false
+      # The laptop-only shortcut that lets one user become another. Off, and the app refuses to start with it on.
+      - key: HS_DEMO_SWITCH_USER
+        value: "false"
+      - key: HS_LOG_LEVEL
+        value: info

@@ -10,6 +10,7 @@
   },
   "scripts": {
     "stack": "tsx scripts/stack.ts",
+    "serve": "tsx scripts/serve.ts",
     "generate": "pnpm --filter @hyperspace/schema generate",
     "generate:check": "pnpm --filter @hyperspace/schema generate:check",
     "typecheck": "tsc --noEmit -p tsconfig.json && pnpm -r --if-present run typecheck",

@@ -17,6 +17,10 @@ const selfOrAdmin: Access = ({ req }) => {
   return canUseBackOffice(user.role ?? undefined) ? true : { id: { equals: user.id } }
 }
 
+/** True when the app has been told a public https address, which is how a hosted copy is served (HS_WEB_ORIGINS). */
+export const servedOverHttps = (env: Record<string, string | undefined> = process.env): boolean =>
+  (env.HS_WEB_ORIGINS ?? '').split(',').some((origin) => origin.trim().startsWith('https://'))
+
 export const users: CollectionConfig = {
   slug: 'users',
   labels: { singular: 'User', plural: 'Users' },
@@ -25,8 +29,9 @@ export const users: CollectionConfig = {
     tokenExpiration: 60 * 60 * 8,
     maxLoginAttempts: 10,
     lockTime: 60 * 1000,
-    // Local http on one laptop. A deployed app would set `secure`.
-    cookies: { sameSite: 'Lax', secure: false },
+    // On one laptop the app is plain http, so the cookie cannot be marked secure.
+    // A hosted copy is https, and there the browser must never send it any other way.
+    cookies: { sameSite: 'Lax', secure: servedOverHttps() },
   },
   access: {
     // Only admins enter the back office.

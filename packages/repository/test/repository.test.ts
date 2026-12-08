@@ -7,7 +7,7 @@ import { buildSeed } from '@hyperspace/seed'
 import type { Payload } from 'payload'
 import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { assertSafeToServe, DEFAULT_DATABASE_URL, loadSeed, openRepository } from '../src/index'
+import { assertSafeToServe, DEFAULT_DATABASE_URL, loadSeed, openRepository, servedOverHttps } from '../src/index'
 
 const base = process.env.HS_DATABASE_URL ?? DEFAULT_DATABASE_URL
 const TEST_URL = process.env.HS_TEST_DATABASE_URL ?? base.replace(/\/[^/]+$/, '/hyperspace_test')
@@ -70,5 +70,12 @@ describe('serving beyond this laptop', () => {
     expect(() => assertSafeToServe(['http://localhost:3000'], 'hyperspace-dev-only-secret-not-for-any-real-use', {})).not.toThrow()
     expect(() => assertSafeToServe(['https://demo.example.test'], 'hyperspace-dev-only-secret-not-for-any-real-use', {})).toThrow(/local-only settings/)
     expect(() => assertSafeToServe(['https://demo.example.test'], 'a-different-secret', { HS_SEED_USER_PASSWORD: 'changed', HS_DEMO_SWITCH_USER: 'false' })).not.toThrow()
+  })
+
+  it('marks the session cookie secure only when the app has an https address', () => {
+    expect(servedOverHttps({})).toBe(false)
+    expect(servedOverHttps({ HS_WEB_ORIGINS: 'http://localhost:3000' })).toBe(false)
+    expect(servedOverHttps({ HS_WEB_ORIGINS: 'https://demo.example.test' })).toBe(true)
+    expect(servedOverHttps({ HS_WEB_ORIGINS: 'http://localhost:3000, https://demo.example.test' })).toBe(true)
   })
 })

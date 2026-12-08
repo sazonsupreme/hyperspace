@@ -1,6 +1,6 @@
 ---
 name: install
-description: Install and start the Hyperspace stack on this machine, with no Docker and no admin rights. Use this first, before any other work in this repo, whenever the stack is not yet installed or not running here. Also use it when someone asks to install, set up, start, run, update, repair or remove Hyperspace, or asks what they need to install themselves.
+description: Install and start the Hyperspace stack on this machine, with no Docker and no admin rights. Use this first, before any other work in this repo, whenever the stack is not yet installed or not running here. Also use it when someone asks to install, set up, start, run, update, repair, host or remove Hyperspace, or asks what they need to install themselves.
 ---
 
 # Install Hyperspace
@@ -204,6 +204,51 @@ What to know:
 
 If the Chromium download is blocked by the network, say so and use the installed Chrome, or skip the browser tests and report that they were not run. The browser tests are not part of installing.
 
+## Host a copy for other people
+
+Use this when the person wants a copy others can open in a browser, behind sign-in. It is not an install on a laptop: the database is the host's, the address is public, and the laptop-only shortcuts are refused.
+
+A hosted copy is one web service and one Postgres. The web service runs `scripts/serve.ts`, which applies the migrations, loads the seed users, runs the mocks inside itself on `127.0.0.1` (so nothing outside can reach them) and starts the app on the port the host gives it.
+
+**On Render.** The repo carries the deploy file, `render.yaml`. You cannot do these steps for the person: they need their Render account.
+
+1. The person opens the Render Dashboard, chooses **New > Blueprint**, and picks this repo.
+2. Render asks for one value, `HS_SEED_USER_PASSWORD`: the password every seeded user signs in with. The person chooses it and types it there. Do not ask them to tell you what it is.
+3. Render creates the database and the web service, builds, and starts. The first deploy takes several minutes. The address is `https://<name>.onrender.com`, where `<name>` is the web service's `name` in `render.yaml`.
+4. Check it, with the person: the address shows the sign-in page; `admin1@example.test` with their password lands on Home; `/admin` opens the back office for that user; the account menu has no "Switch user".
+
+Both pieces are paid sizes, the smallest Render offers. Say so before the person starts. Never create the web service by hand from Render's "New > Web Service": its default build command is not this repo's, and the database and settings would be missing.
+
+**On another host.** Anything that runs a long-lived Node.js 24 process next to a Postgres 16 will do:
+
+| What | Value |
+| --- | --- |
+| Build command | `sh pnpmw install --frozen-lockfile --prod=false && sh pnpmw --filter @hyperspace/web build` |
+| Start command | `node --import tsx scripts/serve.ts` |
+| Health check | `/app/sign-in` |
+| `HS_DATABASE_URL` | The Postgres connection string |
+| `HS_WEB_ORIGINS` | The public address, starting with `https://` |
+| `PAYLOAD_SECRET` | A long random value, kept on the host |
+| `HS_SEED_USER_PASSWORD` | The password the person chose, kept on the host |
+| `HS_DEMO_SWITCH_USER` | `false` |
+| `PORT` | The port to listen on, if the host does not set it |
+
+Rules for a hosted copy:
+
+- **The secret and the password live on the host, never in the repo,** in `render.yaml`, in a commit or in chat.
+- **Do not work around a refusal to start.** With a public address the app refuses the published signing secret, the published seed password and "Switch user". The message names which. Fix the setting; never change the check.
+- **Synthetic data only.** A hosted copy is on the public internet.
+- **The password is set when a user is first created.** Changing `HS_SEED_USER_PASSWORD` later does not change users that already exist: an admin changes a password in the back office.
+- **What the mocks hold is in memory.** A restart or a new deploy puts the mock partners' data back to the seed. What is in the database stays.
+
+| What you see | Cause | What to do |
+| --- | --- | --- |
+| `package.json defines "packageManager": "yarn@pnpm@..."` in the build log | The web service was created by hand, with the host's default build command | Delete that service and create the copy from the Blueprint |
+| "is still on local-only settings" in the log, and the service does not start | A setting is still the repo's published default | Set the one the message names, on the host |
+| "The app does not know its public address" | The host did not say what the address is | Set `HS_WEB_ORIGINS` to the https address |
+| The build is killed, or runs out of memory | The build needs more memory than the host's build step gives | Use a larger size for the build, or report it |
+| Sign-in works, then every page sends you back to sign in | The address in the browser is not the one in `HS_WEB_ORIGINS`, for example a custom domain | Add that address to `HS_WEB_ORIGINS`, separated by a comma |
+
 ## Update a copy that is already installed
 
 When the repo has changed since this copy was installed:
@@ -274,6 +319,7 @@ Report these, so someone else can help without asking again. Never include a pas
 | Linux, x64 | Node.js 24, with only pnpm 11 on the machine | The same, through `sh pnpmw` |
 | Linux, x64 | Node.js 26.13 | Install, start, seed, the 8 health checks and `pnpm verify` |
 | Linux, x64 | No Node.js and no pnpm on the machine, in a folder with spaces in its name | Everything, through `get-node.sh` and `sh pnpmw`. Node.js came from a local stand-in for nodejs.org, so the real download site was not exercised |
+| Linux, x64 | The hosted mode (`scripts/serve.ts`), behind a stand-in https front door, with a separate database owned by an ordinary role | The host's build command with no database reachable, the start, the 8 health checks over https, and a real browser: sign-in through the form, the secure session cookie, a screen fed by the mocks, sign-out and the back office. It also refused each unsafe setting. **Not checked: a real deploy on Render**, which this was written for from Render's documentation |
 | Linux, x64 | No Node.js, no pnpm, an empty package cache and **no network at all**, with the offline pack | Everything, browser tests included, through `get-node.sh` and `offline-install.sh`. The Mac package files in the pack are checked against the lockfile but have not been installed on a Mac |
 | macOS, Apple silicon | Node.js 24.23.0, pnpm 10.32.1 | Reported by an install on 6 December 2026: install, start, seed, the 8 health checks and `pnpm verify` passed. 52 of 53 browser tests passed; the one failure was the test's own wait, fixed since and not yet run again on macOS |
 
