@@ -2,7 +2,7 @@
 // Builds the offline pack: every file an install downloads, in one folder, so
 // a machine that cannot reach the package registry can still install.
 //
-//   node scripts/offline-pack.mjs --out ../hyperspace-offline
+//   node scripts/offline-pack.mjs --out ../hyperspace-helper
 //
 // Run it on a machine with open network access. It needs Node.js 20 or newer
 // and curl, and nothing installed in this repo. It writes, inside --out:

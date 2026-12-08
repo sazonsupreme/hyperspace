@@ -57,7 +57,7 @@ The preflight's last lines are the exact commands for your machine. If they star
 **Cannot reach the package registry at all?** Use the offline pack: a second repo, about 750 MB, holding every file the install would download (the packages, pnpm and Node.js) for Macs and x64 Linux. From the repo folder:
 
 ```sh
-git clone --depth 1 https://github.com/sazonsupreme/hyperspace-offline.git offline
+git clone --depth 1 https://github.com/sazonsupreme/hyperspace-helper.git offline
 sh skills/install/scripts/preflight.sh   # finds the pack and prints the commands; the install then downloads nothing
 ```
 

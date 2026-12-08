@@ -170,13 +170,13 @@ Use this when `netcheck.sh` says package files cannot be downloaded and there is
 2. **Put it at `offline/` inside the repo folder.** From the repo root, with git:
 
    ```sh
-   git clone --depth 1 https://github.com/sazonsupreme/hyperspace-offline.git offline
+   git clone --depth 1 https://github.com/sazonsupreme/hyperspace-helper.git offline
    ```
 
    Without git:
 
    ```sh
-   mkdir offline && curl -fsSL https://github.com/sazonsupreme/hyperspace-offline/archive/refs/heads/main.tar.gz | tar -xz -C offline --strip-components=1
+   mkdir offline && curl -fsSL https://github.com/sazonsupreme/hyperspace-helper/archive/refs/heads/main.tar.gz | tar -xz -C offline --strip-components=1
    ```
 
    If the pack is somewhere else on the machine, leave it there and `export HS_OFFLINE_DIR=<that folder>`.
